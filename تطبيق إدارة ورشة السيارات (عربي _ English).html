@@ -1,0 +1,2484 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>إدارة الورشة | Workshop Manager</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Cairo (Arabic) & Inter (English) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            ar: ['Cairo', 'sans-serif'],
+            en: ['Inter', 'sans-serif'],
+          },
+        }
+      }
+    }
+  </script>
+
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    html[lang="ar"] body {
+      font-family: 'Cairo', sans-serif;
+    }
+    html[lang="en"] body {
+      font-family: 'Inter', sans-serif;
+    }
+
+    body {
+      background-color: #f1f5f9;
+      color: #0f172a;
+      padding-bottom: calc(84px + env(safe-area-inset-bottom));
+      overflow-x: hidden;
+    }
+
+    .safe-bottom {
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    .modal-backdrop {
+      animation: fadeIn 0.16s ease-out;
+    }
+    .modal-sheet {
+      animation: slideUp 0.2s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes slideUp {
+      from { transform: translateY(20px); opacity: 0.92; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .spin-anim {
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    /* Clean Print Styles for Invoice Only */
+    @media print {
+      body * {
+        visibility: hidden !important;
+      }
+      #print-invoice-area,
+      #print-invoice-area * {
+        visibility: visible !important;
+      }
+      #print-invoice-area {
+        position: fixed !important;
+        inset: 0 !important;
+        width: 100% !important;
+        background: #ffffff !important;
+        padding: 20px !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+        border: none !important;
+        z-index: 99999 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-blue-200 selection:text-slate-900">
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] w-[92%] max-w-md pointer-events-none transition-all duration-300 opacity-0 -translate-y-4">
+    <div class="bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center gap-3 text-xs sm:text-sm font-bold border border-slate-700">
+      <span id="toast-icon" class="text-base">✅</span>
+      <span id="toast-message" class="flex-1 leading-snug"></span>
+    </div>
+  </div>
+
+  <!-- ==================== TOP STATUS HEADER ==================== -->
+  <header class="sticky top-0 z-30 bg-slate-900 text-white shadow-md">
+    <div class="max-w-xl mx-auto px-3.5 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-emerald-500 flex items-center justify-center shrink-0 shadow-inner">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11.42 15.17 17.25 21A2.652 2.652 0 0 0 21 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 1 1-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 0 0 4.486-6.336l-3.276 3.277a3.004 3.004 0 0 1-2.25-2.25l3.276-3.276a4.5 4.5 0 0 0-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085m-1.745 1.437L5.909 7.5H4.5L2.25 3.75l1.5-1.5L7.5 4.5v1.409l4.26 4.26m-1.745 1.437 1.745-1.437m6.615 8.206L15.75 15.75M4.867 19.125h.008v.008h-.008v-.008Z" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 id="header-title" class="text-sm sm:text-base font-extrabold leading-tight truncate"></h1>
+          <div class="flex items-center gap-1.5 mt-0.5">
+            <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
+            <span id="sync-status-text" class="text-[11px] font-semibold text-slate-300 truncate"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <!-- Quick Language Toggle Button -->
+        <button id="btn-lang-toggle" onclick="toggleLanguage()" class="min-h-[40px] min-w-[44px] bg-slate-800 hover:bg-slate-700 active:scale-95 transition border border-slate-700 text-blue-300 text-xs font-extrabold px-2.5 rounded-xl flex items-center justify-center">
+          EN
+        </button>
+
+        <!-- Manual Cloud Sync Button -->
+        <button id="btn-header-sync" onclick="handleHeaderSync()" class="min-h-[40px] bg-slate-800 hover:bg-slate-700 active:scale-95 transition border border-slate-700 text-white text-xs font-bold px-3 rounded-xl flex items-center gap-1.5">
+          <svg id="header-sync-icon" class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
+          </svg>
+          <span id="header-sync-label" class="hidden sm:inline"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== LOCAL MODE BANNER ==================== -->
+  <div id="local-mode-banner" class="hidden max-w-xl mx-auto px-4 pt-3">
+    <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3 flex items-center justify-between gap-2.5">
+      <div class="flex items-start gap-2 text-xs text-amber-900">
+        <span class="text-base leading-none">☁️</span>
+        <p id="local-banner-text" class="font-semibold leading-relaxed"></p>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="local-banner-btn" onclick="switchTab('settings')" class="bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold px-3 py-2 rounded-xl transition"></button>
+        <button onclick="dismissLocalBanner()" class="w-7 h-7 rounded-lg text-amber-700 hover:bg-amber-100 flex items-center justify-center text-xs font-bold">✕</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="max-w-xl mx-auto px-4 pt-4 pb-6 space-y-5">
+
+    <!-- ==================== TAB 1: DASHBOARD ==================== -->
+    <section id="tab-dashboard" class="space-y-4">
+      <!-- Period Switcher -->
+      <div class="bg-white p-1.5 rounded-2xl shadow-sm border border-slate-200 flex items-center gap-1.5">
+        <button id="dash-btn-today" onclick="setDashboardPeriod('today')" class="flex-1 min-h-[40px] rounded-xl text-xs sm:text-sm font-bold transition"></button>
+        <button id="dash-btn-month" onclick="setDashboardPeriod('month')" class="flex-1 min-h-[40px] rounded-xl text-xs sm:text-sm font-bold transition"></button>
+        <input id="dash-month-picker" type="month" onchange="setDashboardPeriod('month')" class="hidden bg-slate-100 border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-700 focus:outline-none" />
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-2 gap-3">
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80">
+          <div class="flex items-center justify-between mb-1.5">
+            <span data-i18n="kpiIncome" class="text-xs font-bold text-slate-500"></span>
+            <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-sm">💰</span>
+          </div>
+          <p id="dash-income" class="text-base sm:text-lg font-extrabold text-emerald-600 tracking-tight"></p>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80">
+          <div class="flex items-center justify-between mb-1.5">
+            <span data-i18n="kpiExpenses" class="text-xs font-bold text-slate-500"></span>
+            <span class="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center text-sm">📉</span>
+          </div>
+          <p id="dash-expenses" class="text-base sm:text-lg font-extrabold text-rose-600 tracking-tight"></p>
+        </div>
+
+        <div class="bg-gradient-to-br from-slate-900 to-slate-800 p-4 rounded-2xl shadow-md text-white">
+          <div class="flex items-center justify-between mb-1.5">
+            <span data-i18n="kpiProfit" class="text-xs font-semibold text-slate-300"></span>
+            <span class="w-7 h-7 rounded-lg bg-white/10 flex items-center justify-center text-sm">📊</span>
+          </div>
+          <p id="dash-profit" class="text-base sm:text-lg font-extrabold text-emerald-400 tracking-tight"></p>
+        </div>
+
+        <div onclick="filterJobsByRemaining()" class="bg-white p-4 rounded-2xl shadow-sm border border-amber-200 cursor-pointer active:scale-[0.98] transition">
+          <div class="flex items-center justify-between mb-1.5">
+            <span data-i18n="kpiDebt" class="text-xs font-bold text-amber-700"></span>
+            <span class="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center text-sm">⏳</span>
+          </div>
+          <p id="dash-remaining" class="text-base sm:text-lg font-extrabold text-amber-600 tracking-tight"></p>
+        </div>
+      </div>
+
+      <!-- Quick Action Buttons -->
+      <div class="grid grid-cols-2 gap-3">
+        <button onclick="openJobModal()" class="min-h-[48px] bg-blue-600 hover:bg-blue-700 active:scale-[0.98] transition text-white px-3 rounded-2xl font-extrabold text-xs sm:text-sm shadow-sm flex items-center justify-center gap-1.5">
+          <span>+</span>
+          <span data-i18n="btnNewJob"></span>
+        </button>
+        <button onclick="openExpenseModal()" class="min-h-[48px] bg-white hover:bg-slate-50 active:scale-[0.98] transition text-slate-800 border border-slate-200 px-3 rounded-2xl font-extrabold text-xs sm:text-sm shadow-sm flex items-center justify-center gap-1.5">
+          <span class="text-rose-500">+</span>
+          <span data-i18n="btnNewExpense"></span>
+        </button>
+      </div>
+
+      <!-- Active Vehicles in Workshop -->
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm sm:text-base font-extrabold text-slate-800 flex items-center gap-2">
+            <span data-i18n="activeVehiclesTitle"></span>
+            <span id="dash-active-count" class="bg-blue-100 text-blue-700 text-xs font-extrabold px-2.5 py-0.5 rounded-full">0</span>
+          </h2>
+          <button onclick="switchTab('jobs')" data-i18n="viewAll" class="text-xs font-bold text-blue-600 hover:underline"></button>
+        </div>
+        <div id="dash-active-list" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: JOB CARDS ==================== -->
+    <section id="tab-jobs" class="hidden space-y-4">
+      <div class="flex items-center gap-2">
+        <div class="relative flex-1">
+          <input id="jobs-search" type="text" oninput="renderJobsList()" class="w-full min-h-[46px] bg-white border border-slate-200 rounded-2xl py-2.5 px-4 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm" />
+        </div>
+        <button onclick="openJobModal()" class="min-h-[46px] min-w-[46px] bg-blue-600 hover:bg-blue-700 active:scale-95 transition text-white rounded-2xl shadow-sm shrink-0 flex items-center justify-center">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+        </button>
+      </div>
+
+      <!-- Status Filter Pills -->
+      <div id="jobs-filter-pills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+
+      <!-- Job Cards List -->
+      <div id="jobs-list-container" class="space-y-3"></div>
+    </section>
+
+    <!-- ==================== TAB 3: EXPENSES ==================== -->
+    <section id="tab-expenses" class="hidden space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <input id="exp-month-filter" type="month" onchange="renderExpensesList()" class="min-h-[44px] bg-white border border-slate-200 rounded-2xl px-3.5 text-xs font-bold text-slate-700 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        <button onclick="openExpenseModal()" class="min-h-[44px] bg-rose-600 hover:bg-rose-700 active:scale-95 transition text-white px-4 rounded-2xl text-xs font-extrabold shadow-sm flex items-center gap-1.5">
+          <span>+</span>
+          <span data-i18n="btnAddExpense"></span>
+        </button>
+      </div>
+
+      <!-- Total Bar -->
+      <div class="bg-rose-600 text-white p-4 rounded-2xl shadow-sm flex items-center justify-between">
+        <div>
+          <p data-i18n="totalExpensesMonth" class="text-xs font-semibold text-rose-100"></p>
+          <p id="exp-month-total" class="text-xl font-extrabold mt-0.5"></p>
+        </div>
+        <span class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center text-lg">🧾</span>
+      </div>
+
+      <!-- Category Filter Pills -->
+      <div id="exp-category-pills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+
+      <!-- Expenses List -->
+      <div id="expenses-list-container" class="space-y-2.5"></div>
+    </section>
+
+    <!-- ==================== TAB 4: REPORTS ==================== -->
+    <section id="tab-reports" class="hidden space-y-5">
+      <!-- Month Picker & Financial Summary -->
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <h2 data-i18n="monthlySummary" class="text-sm sm:text-base font-extrabold text-slate-800"></h2>
+          <input id="rep-month-picker" type="month" onchange="renderReports()" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="bg-slate-50 border border-slate-200/80 p-3 rounded-xl">
+            <p data-i18n="repTotalBilled" class="text-[11px] font-bold text-slate-500"></p>
+            <p id="rep-total-billed" class="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5"></p>
+          </div>
+          <div class="bg-emerald-50/80 border border-emerald-200/80 p-3 rounded-xl">
+            <p data-i18n="repCollected" class="text-[11px] font-bold text-emerald-700"></p>
+            <p id="rep-total-paid" class="text-sm sm:text-base font-extrabold text-emerald-700 mt-0.5"></p>
+          </div>
+          <div class="bg-rose-50/80 border border-rose-200/80 p-3 rounded-xl">
+            <p data-i18n="kpiExpenses" class="text-[11px] font-bold text-rose-700"></p>
+            <p id="rep-total-expenses" class="text-sm sm:text-base font-extrabold text-rose-700 mt-0.5"></p>
+          </div>
+          <div class="bg-slate-900 text-white p-3 rounded-xl">
+            <p data-i18n="repNetProfit" class="text-[11px] font-semibold text-slate-300"></p>
+            <p id="rep-net-profit" class="text-sm sm:text-base font-extrabold text-emerald-400 mt-0.5"></p>
+          </div>
+        </div>
+
+        <div class="bg-amber-50 border border-amber-200 p-3.5 rounded-xl flex items-center justify-between gap-2">
+          <span data-i18n="repAllDebt" class="text-xs font-extrabold text-amber-800"></span>
+          <span id="rep-all-remaining" class="text-sm sm:text-base font-extrabold text-amber-700 shrink-0"></span>
+        </div>
+
+        <!-- Category Breakdown Bar Chart -->
+        <div class="pt-2 border-t border-slate-100 space-y-2.5">
+          <h3 data-i18n="expenseBreakdown" class="text-xs font-extrabold text-slate-700"></h3>
+          <div id="rep-category-bars" class="space-y-2"></div>
+        </div>
+      </div>
+
+      <!-- Outstanding Debts / Credit Section -->
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h3 data-i18n="unpaidVehiclesTitle" class="text-sm sm:text-base font-extrabold text-slate-800"></h3>
+          <span id="rep-unpaid-count" class="bg-amber-100 text-amber-800 text-xs font-extrabold px-2.5 py-0.5 rounded-full">0</span>
+        </div>
+        <div id="rep-unpaid-list" class="space-y-2.5"></div>
+      </div>
+
+      <!-- Export to Excel (CSV with UTF-8 BOM) -->
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-3">
+        <h3 data-i18n="exportExcelTitle" class="text-sm sm:text-base font-extrabold text-slate-800"></h3>
+        <p data-i18n="exportExcelDesc" class="text-xs text-slate-500"></p>
+        <div class="grid grid-cols-2 gap-3">
+          <button onclick="exportJobsCSV()" class="min-h-[44px] bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] transition text-white px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm">
+            <span>📄</span>
+            <span data-i18n="exportJobsBtn"></span>
+          </button>
+          <button onclick="exportExpensesCSV()" class="min-h-[44px] bg-slate-800 hover:bg-slate-900 active:scale-[0.98] transition text-white px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm">
+            <span>📊</span>
+            <span data-i18n="exportExpensesBtn"></span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: SETTINGS ==================== -->
+    <section id="tab-settings" class="hidden space-y-5">
+
+      <!-- Language Selector Card -->
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 data-i18n="langSectionTitle" class="text-sm sm:text-base font-extrabold text-slate-800"></h2>
+          <span class="text-lg">🌐</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button id="lang-card-ar" onclick="setLanguage('ar')" class="min-h-[46px] rounded-xl border-2 font-extrabold text-sm transition flex items-center justify-center gap-2">
+            <span>العربية</span>
+          </button>
+          <button id="lang-card-en" onclick="setLanguage('en')" class="min-h-[46px] rounded-xl border-2 font-extrabold text-sm transition flex items-center justify-center gap-2">
+            <span>English</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Google Sheets Cloud Sync Section -->
+      <div class="bg-white p-4 rounded-2xl shadow-sm border-2 border-blue-200 space-y-3.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-lg shrink-0">☁️</div>
+            <div>
+              <h2 data-i18n="cloudTitle" class="text-sm sm:text-base font-extrabold text-slate-900"></h2>
+              <p data-i18n="cloudSubtitle" class="text-[11px] text-slate-500 font-semibold"></p>
+            </div>
+          </div>
+          <button onclick="openSetupGuideModal()" data-i18n="btnSetupGuide" class="shrink-0 bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-bold px-2.5 py-1.5 rounded-xl border border-blue-200 transition"></button>
+        </div>
+
+        <div class="space-y-3">
+          <div>
+            <label data-i18n="labelScriptUrl" class="block text-xs font-bold text-slate-600 mb-1"></label>
+            <input id="set-script-url" type="url" dir="ltr" placeholder="https://script.google.com/macros/s/.../exec" class="w-full min-h-[44px] bg-slate-50 border border-slate-200 rounded-xl px-3 text-xs font-semibold text-left focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label data-i18n="labelPin" class="block text-xs font-bold text-slate-600 mb-1"></label>
+            <input id="set-pin" type="password" inputmode="numeric" placeholder="1234" class="w-full min-h-[44px] bg-slate-50 border border-slate-200 rounded-xl px-3 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+
+          <button id="btn-test-connection" onclick="saveAndTestCloudConnection()" class="w-full min-h-[46px] bg-blue-600 hover:bg-blue-700 active:scale-[0.99] transition text-white rounded-xl font-extrabold text-xs sm:text-sm shadow-sm flex items-center justify-center gap-2">
+            <span>🔗</span>
+            <span data-i18n="btnSaveTest"></span>
+          </button>
+
+          <button onclick="syncNowFull()" class="w-full min-h-[44px] bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl font-bold text-xs transition flex items-center justify-center gap-1.5">
+            <span>🔄</span>
+            <span data-i18n="btnSyncNow"></span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Optional Workshop Settings -->
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-3.5">
+        <h2 data-i18n="workshopSettingsTitle" class="text-sm sm:text-base font-extrabold text-slate-800"></h2>
+        <form id="workshop-settings-form" onsubmit="handleSaveWorkshopSettings(event)" class="space-y-3">
+          <div>
+            <label data-i18n="labelWorkshopName" class="block text-xs font-bold text-slate-600 mb-1"></label>
+            <input id="set-workshop-name" type="text" class="w-full min-h-[44px] bg-slate-50 border border-slate-200 rounded-xl px-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label data-i18n="labelWorkshopPhone" class="block text-xs font-bold text-slate-600 mb-1"></label>
+              <input id="set-workshop-phone" type="tel" class="w-full min-h-[44px] bg-slate-50 border border-slate-200 rounded-xl px-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label data-i18n="labelWorkshopAddress" class="block text-xs font-bold text-slate-600 mb-1"></label>
+              <input id="set-workshop-address" type="text" class="w-full min-h-[44px] bg-slate-50 border border-slate-200 rounded-xl px-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-2.5">
+            <div>
+              <label data-i18n="labelCurrency" class="block text-xs font-bold text-slate-600 mb-1"></label>
+              <input id="set-currency" type="text" class="w-full min-h-[44px] bg-slate-50 border border-slate-200 rounded-xl px-3 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label data-i18n="labelDecimals" class="block text-xs font-bold text-slate-600 mb-1"></label>
+              <select id="set-decimals" class="w-full min-h-[44px] bg-slate-50 border border-slate-200 rounded-xl px-2.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="3">3 (0.000)</option>
+                <option value="2">2 (0.00)</option>
+              </select>
+            </div>
+            <div>
+              <label data-i18n="labelNextJob" class="block text-xs font-bold text-slate-600 mb-1"></label>
+              <input id="set-next-job" type="number" min="1" required class="w-full min-h-[44px] bg-slate-50 border border-slate-200 rounded-xl px-2.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+          </div>
+          <button type="submit" data-i18n="btnSaveSettings" class="w-full min-h-[46px] bg-slate-900 hover:bg-slate-800 active:scale-[0.99] transition text-white rounded-xl font-bold text-sm"></button>
+        </form>
+      </div>
+
+      <!-- Backup & Restore -->
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-3">
+        <h2 data-i18n="backupTitle" class="text-sm sm:text-base font-extrabold text-slate-800"></h2>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button onclick="exportBackupJSON()" class="min-h-[44px] bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition">
+            <span>💾</span>
+            <span data-i18n="btnExportJSON"></span>
+          </button>
+          <label class="min-h-[44px] bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition">
+            <span>📂</span>
+            <span data-i18n="btnImportJSON"></span>
+            <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden" />
+          </label>
+        </div>
+        <button onclick="confirmClearLocalData()" data-i18n="btnClearData" class="w-full min-h-[44px] bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-xl font-bold text-xs transition"></button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== FIXED BOTTOM NAVIGATION (5 TABS) ==================== -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 shadow-[0_-4px_20px_rgba(15,23,42,0.06)] safe-bottom">
+    <div class="max-w-xl mx-auto grid grid-cols-5 h-[68px]">
+      <button onclick="switchTab('dashboard')" id="nav-dashboard" class="flex flex-col items-center justify-center gap-1 text-blue-600 font-bold transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25"/></svg>
+        <span data-i18n="navHome" class="text-[10px]"></span>
+      </button>
+      <button onclick="switchTab('jobs')" id="nav-jobs" class="flex flex-col items-center justify-center gap-1 text-slate-400 font-semibold transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 0 0 2.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 0 0-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75 2.25 2.25 0 0 0-.1-.664m-5.8 0A2.251 2.251 0 0 1 13.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25Z"/></svg>
+        <span data-i18n="navJobs" class="text-[10px]"></span>
+      </button>
+      <button onclick="switchTab('expenses')" id="nav-expenses" class="flex flex-col items-center justify-center gap-1 text-slate-400 font-semibold transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18.75a60.07 60.07 0 0 1 15.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 0 1 3 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 0 0-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 0 1-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 0 0 3 15h-.75M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm3 0h.008v.008H18V10.5Zm-12 0h.008v.008H6V10.5Z"/></svg>
+        <span data-i18n="navExpenses" class="text-[10px]"></span>
+      </button>
+      <button onclick="switchTab('reports')" id="nav-reports" class="flex flex-col items-center justify-center gap-1 text-slate-400 font-semibold transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z"/></svg>
+        <span data-i18n="navReports" class="text-[10px]"></span>
+      </button>
+      <button onclick="switchTab('settings')" id="nav-settings" class="flex flex-col items-center justify-center gap-1 text-slate-400 font-semibold transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 0 1 1.37.49l1.296 2.247a1.125 1.125 0 0 1-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 0 1 0 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 0 1-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 0 1-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 0 1-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 0 1-1.369-.49l-1.297-2.247a1.125 1.125 0 0 1 .26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 0 1 0-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 0 1-.26-1.43l1.297-2.247a1.125 1.125 0 0 1 1.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28Z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg>
+        <span data-i18n="navSettings" class="text-[10px]"></span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ==================== MODAL 1: ADD / EDIT JOB CARD ==================== -->
+  <div id="job-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center modal-backdrop">
+    <div class="bg-white w-full max-w-xl max-h-[93vh] rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden modal-sheet">
+      <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between shrink-0">
+        <div>
+          <h3 id="job-modal-title" class="text-sm sm:text-base font-extrabold"></h3>
+          <p id="job-modal-subtitle" class="text-[11px] text-slate-400 font-semibold"></p>
+        </div>
+        <button onclick="closeJobModal()" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white">✕</button>
+      </div>
+
+      <form id="job-form" onsubmit="handleSaveJob(event)" class="p-4 overflow-y-auto space-y-4 flex-1">
+        <input type="hidden" id="job-edit-id" />
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label data-i18n="labelDate" class="block text-xs font-bold text-slate-600 mb-1"></label>
+            <input id="job-date" type="date" required class="w-full min-h-[42px] bg-slate-50 border border-slate-200 rounded-xl px-3 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label data-i18n="labelStatus" class="block text-xs font-bold text-slate-600 mb-1"></label>
+            <select id="job-status" class="w-full min-h-[42px] bg-slate-50 border border-slate-200 rounded-xl px-3 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+          </div>
+        </div>
+
+        <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200/80 space-y-3">
+          <p data-i18n="customerVehicleInfo" class="text-xs font-extrabold text-slate-700"></p>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label data-i18n="labelCustomerName" class="block text-[11px] font-bold text-slate-500 mb-1"></label>
+              <input id="job-customer" type="text" required class="w-full min-h-[42px] bg-white border border-slate-200 rounded-xl px-3 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label data-i18n="labelPhone" class="block text-[11px] font-bold text-slate-500 mb-1"></label>
+              <input id="job-phone" type="tel" class="w-full min-h-[42px] bg-white border border-slate-200 rounded-xl px-3 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label data-i18n="labelPlate" class="block text-[11px] font-bold text-slate-500 mb-1"></label>
+              <input id="job-plate" type="text" required class="w-full min-h-[42px] bg-white border border-slate-200 rounded-xl px-2.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label data-i18n="labelCarModel" class="block text-[11px] font-bold text-slate-500 mb-1"></label>
+              <input id="job-model" type="text" required class="w-full min-h-[42px] bg-white border border-slate-200 rounded-xl px-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label data-i18n="labelOdometer" class="block text-[11px] font-bold text-slate-500 mb-1"></label>
+              <input id="job-mileage" type="number" class="w-full min-h-[42px] bg-white border border-slate-200 rounded-xl px-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+          </div>
+          <div>
+            <label data-i18n="labelComplaint" class="block text-[11px] font-bold text-slate-500 mb-1"></label>
+            <textarea id="job-complaint" rows="2" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+          </div>
+        </div>
+
+        <!-- Dynamic Parts & Labor Table -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <p data-i18n="itemsSectionTitle" class="text-xs font-extrabold text-slate-800"></p>
+            <button type="button" onclick="addJobItemRow()" data-i18n="btnAddItem" class="bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold px-3 py-2 rounded-xl border border-blue-200 transition"></button>
+          </div>
+          <div id="job-items-container" class="space-y-2"></div>
+        </div>
+
+        <!-- Totals & Payment (NO VAT) -->
+        <div class="bg-slate-900 text-white p-4 rounded-2xl space-y-3">
+          <div class="flex items-center justify-between text-xs text-slate-300">
+            <span data-i18n="labelSubtotal"></span>
+            <span id="job-calc-subtotal" class="font-bold text-white"></span>
+          </div>
+          <div class="flex items-center justify-between gap-3">
+            <label data-i18n="labelDiscount" class="text-xs text-slate-300 font-semibold"></label>
+            <input id="job-discount" type="number" step="any" min="0" value="0" oninput="recalcJobModal()" class="w-28 bg-slate-800 border border-slate-700 rounded-xl px-3 py-1.5 text-sm font-bold text-white text-center focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t border-slate-700">
+            <span data-i18n="labelFinalTotal" class="text-sm font-extrabold"></span>
+            <span id="job-calc-total" class="text-lg font-extrabold text-emerald-400"></span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 pt-2 border-t border-slate-700">
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label data-i18n="labelPaid" class="text-[11px] font-bold text-slate-300"></label>
+                <button type="button" onclick="fillFullJobPayment()" data-i18n="btnPayFull" class="text-[10px] bg-emerald-600 hover:bg-emerald-500 text-white px-2 py-0.5 rounded-md font-bold"></button>
+              </div>
+              <input id="job-paid" type="number" step="any" min="0" value="0" oninput="recalcJobModal()" class="w-full min-h-[40px] bg-slate-800 border border-slate-700 rounded-xl px-3 text-sm font-bold text-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label data-i18n="labelPaymentMethod" class="block text-[11px] font-bold text-slate-300 mb-1"></label>
+              <select id="job-payment-method" class="w-full min-h-[40px] bg-slate-800 border border-slate-700 rounded-xl px-3 text-sm font-bold text-white focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between pt-1">
+            <span data-i18n="labelRemaining" class="text-xs font-bold text-amber-300"></span>
+            <span id="job-calc-remaining" class="text-sm font-extrabold text-amber-400"></span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5 pb-2">
+          <button type="submit" data-i18n="btnSaveJob" class="flex-1 min-h-[48px] bg-blue-600 hover:bg-blue-700 active:scale-[0.99] transition text-white rounded-2xl font-extrabold text-sm shadow-md"></button>
+          <button id="btn-delete-job" type="button" onclick="confirmDeleteJob()" data-i18n="btnDelete" class="hidden min-h-[48px] bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 px-4 rounded-2xl font-bold text-sm transition"></button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: ADD / EDIT EXPENSE ==================== -->
+  <div id="expense-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center modal-backdrop">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden modal-sheet">
+      <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+        <h3 id="expense-modal-title" class="text-sm sm:text-base font-extrabold"></h3>
+        <button onclick="closeExpenseModal()" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center">✕</button>
+      </div>
+      <form id="expense-form" onsubmit="handleSaveExpense(event)" class="p-4 space-y-3.5">
+        <input type="hidden" id="exp-edit-id" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label data-i18n="labelDate" class="block text-xs font-bold text-slate-600 mb-1"></label>
+            <input id="exp-date" type="date" required class="w-full min-h-[42px] bg-slate-50 border border-slate-200 rounded-xl px-3 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label data-i18n="labelCategory" class="block text-xs font-bold text-slate-600 mb-1"></label>
+            <select id="exp-category" required class="w-full min-h-[42px] bg-slate-50 border border-slate-200 rounded-xl px-3 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label data-i18n="labelAmount" class="block text-xs font-bold text-slate-600 mb-1"></label>
+            <input id="exp-amount" type="number" step="any" min="0.001" required placeholder="0.000" class="w-full min-h-[42px] bg-slate-50 border border-slate-200 rounded-xl px-3 text-sm font-extrabold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label data-i18n="labelPaymentMethod" class="block text-xs font-bold text-slate-600 mb-1"></label>
+            <select id="exp-payment-method" class="w-full min-h-[42px] bg-slate-50 border border-slate-200 rounded-xl px-3 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+          </div>
+        </div>
+        <div>
+          <label data-i18n="labelDescription" class="block text-xs font-bold text-slate-600 mb-1"></label>
+          <input id="exp-description" type="text" required class="w-full min-h-[42px] bg-slate-50 border border-slate-200 rounded-xl px-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label data-i18n="labelNotes" class="block text-xs font-bold text-slate-600 mb-1"></label>
+          <input id="exp-notes" type="text" class="w-full min-h-[42px] bg-slate-50 border border-slate-200 rounded-xl px-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div class="flex items-center gap-2 pt-1">
+          <button type="submit" data-i18n="btnSaveExpense" class="flex-1 min-h-[46px] bg-rose-600 hover:bg-rose-700 text-white rounded-xl font-extrabold text-sm shadow-sm transition"></button>
+          <button id="btn-delete-expense" type="button" onclick="confirmDeleteExpenseModal()" data-i18n="btnDelete" class="hidden min-h-[46px] bg-rose-50 text-rose-600 border border-rose-200 px-4 rounded-xl font-bold text-sm"></button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 3: INVOICE PREVIEW & PRINT ==================== -->
+  <div id="invoice-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-end sm:items-center justify-center modal-backdrop">
+    <div class="bg-white w-full max-w-xl max-h-[92vh] rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden modal-sheet">
+      <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between shrink-0 no-print">
+        <h3 data-i18n="invoicePreviewTitle" class="text-sm font-extrabold"></h3>
+        <button onclick="closeInvoiceModal()" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center">✕</button>
+      </div>
+
+      <div id="print-invoice-area" class="p-5 overflow-y-auto flex-1 bg-white text-slate-900 space-y-4"></div>
+
+      <div class="p-4 bg-slate-50 border-t border-slate-200 grid grid-cols-2 gap-3 shrink-0 no-print">
+        <button onclick="window.print()" class="min-h-[46px] bg-slate-900 hover:bg-slate-800 active:scale-[0.98] transition text-white rounded-xl font-bold text-xs flex items-center justify-center gap-2 shadow-sm">
+          <span>🖨️</span>
+          <span data-i18n="btnPrintPDF"></span>
+        </button>
+        <button onclick="sendInvoiceWhatsApp()" class="min-h-[46px] bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] transition text-white rounded-xl font-bold text-xs flex items-center justify-center gap-2 shadow-sm">
+          <span>💬</span>
+          <span data-i18n="btnSendWhatsApp"></span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 4: QUICK PAYMENT ==================== -->
+  <div id="quick-pay-modal" class="hidden fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 modal-backdrop">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl space-y-4 modal-sheet">
+      <div class="flex items-center justify-between">
+        <h4 data-i18n="quickPayTitle" class="text-base font-extrabold text-slate-900"></h4>
+        <button onclick="closeQuickPayModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center">✕</button>
+      </div>
+      <p id="quick-pay-info" class="text-xs font-semibold text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-200"></p>
+      <form onsubmit="handleQuickPayment(event)" class="space-y-3">
+        <input type="hidden" id="quick-pay-job-id" />
+        <div>
+          <label data-i18n="labelAmountNow" class="block text-xs font-bold text-slate-600 mb-1"></label>
+          <input id="quick-pay-amount" type="number" step="any" min="0.001" required class="w-full min-h-[44px] bg-slate-50 border border-slate-200 rounded-xl px-3 text-sm font-extrabold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div>
+          <label data-i18n="labelPaymentMethod" class="block text-xs font-bold text-slate-600 mb-1"></label>
+          <select id="quick-pay-method" class="w-full min-h-[44px] bg-slate-50 border border-slate-200 rounded-xl px-3 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+        </div>
+        <button type="submit" data-i18n="btnConfirmPayment" class="w-full min-h-[46px] bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-extrabold text-sm transition"></button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 5: GOOGLE SHEETS SETUP GUIDE ==================== -->
+  <div id="setup-guide-modal" class="hidden fixed inset-0 z-[65] bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 modal-backdrop">
+    <div class="bg-white w-full max-w-lg max-h-[88vh] rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden modal-sheet">
+      <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between shrink-0">
+        <h3 data-i18n="guideModalTitle" class="text-sm sm:text-base font-extrabold"></h3>
+        <button onclick="closeSetupGuideModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center">✕</button>
+      </div>
+      <div id="setup-guide-body" class="p-5 overflow-y-auto space-y-3 text-xs sm:text-sm text-slate-700 leading-relaxed"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 6: CUSTOM CONFIRMATION ==================== -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-[70] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 modal-backdrop">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl space-y-4 modal-sheet">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-lg shrink-0">⚠️</div>
+        <div>
+          <h4 id="confirm-title" class="text-sm sm:text-base font-extrabold text-slate-900"></h4>
+          <p id="confirm-message" class="text-xs text-slate-600 mt-1 leading-relaxed"></p>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button id="confirm-ok-btn" data-i18n="btnConfirm" class="min-h-[44px] bg-rose-600 hover:bg-rose-700 text-white rounded-xl font-bold text-sm transition"></button>
+        <button onclick="closeConfirmModal()" data-i18n="btnCancel" class="min-h-[44px] bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-sm transition"></button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== TRANSLATION DICTIONARY (AR / EN) ====================
+    const I18N = {
+      ar: {
+        appTitle: 'إدارة الورشة',
+        syncBtn: 'مزامنة',
+        statusConnected: 'متصل بـ Google Sheets',
+        statusSyncing: 'جاري المزامنة...',
+        statusLocal: 'وضع محلي (غير مربوط)',
+        statusError: 'خطأ في المزامنة - حفظ محلي',
+        localBannerText: 'أنت تعمل في الوضع المحلي التجريبي. اربط التطبيق بـ Google Sheets من الإعدادات للحفظ السحابي الدائم.',
+        localBannerBtn: 'ربط الآن',
+
+        navHome: 'الرئيسية',
+        navJobs: 'البطاقات',
+        navExpenses: 'المصروفات',
+        navReports: 'التقارير',
+        navSettings: 'الإعدادات',
+
+        periodToday: 'اليوم',
+        periodMonth: 'الشهر المحدد',
+        kpiIncome: 'الدخل المحصّل',
+        kpiExpenses: 'المصروفات',
+        kpiProfit: 'صافي الربح',
+        kpiDebt: 'المتبقي / الآجل',
+        btnNewJob: 'بطاقة عمل جديدة',
+        btnNewExpense: 'مصروف جديد',
+        activeVehiclesTitle: 'السيارات الحالية بالورشة',
+        viewAll: 'عرض الكل',
+        noActiveVehicles: 'لا توجد سيارات قيد العمل حالياً',
+
+        searchJobsPlaceholder: 'ابحث باللوحة، العميل، الهاتف، أو رقم البطاقة...',
+        noMatchingJobs: 'لا توجد بطاقات مطابقة',
+        totalLabel: 'الإجمالي',
+        paidLabel: 'المدفوع',
+        remainingLabel: 'المتبقي',
+        btnEditJob: 'تعديل البطاقة',
+        btnInvoice: 'الفاتورة',
+
+        filterAll: 'الكل',
+        filterUnpaid: 'عليها متبقي',
+        statuses: {
+          inspection: 'قيد الفحص',
+          in_progress: 'قيد التصليح',
+          ready: 'جاهزة للتسليم',
+          delivered: 'تم التسليم'
+        },
+        paymentMethods: {
+          cash: 'كاش',
+          card: 'بطاقة / بنفت',
+          transfer: 'تحويل بنكي',
+          credit: 'آجل'
+        },
+        expenseCategories: {
+          parts: 'قطع غيار',
+          rent: 'إيجار',
+          utilities: 'كهرباء وماء',
+          salaries: 'رواتب وأجور',
+          tools: 'أدوات ومعدات',
+          other: 'نثريات وأخرى'
+        },
+        itemTypes: {
+          part: 'قطعة غيار',
+          labor: 'أجرة يد'
+        },
+
+        btnAddExpense: 'تسجيل مصروف',
+        totalExpensesMonth: 'إجمالي مصروفات الشهر المحدد',
+        noExpensesMonth: 'لا توجد مصروفات مسجلة في هذا الشهر',
+
+        monthlySummary: 'الملخص المالي الشهري',
+        repTotalBilled: 'إجمالي الفواتير',
+        repCollected: 'المحصّل فعلياً',
+        repNetProfit: 'صافي الربح النقدي',
+        repAllDebt: 'إجمالي المتبقي عند العملاء (كل الفترات):',
+        expenseBreakdown: 'توزيع المصروفات حسب التصنيف',
+        noExpensesForChart: 'لا توجد مصروفات لعرض الرسم البياني في هذا الشهر',
+        unpaidVehiclesTitle: 'السيارات التي عليها مبالغ متبقية',
+        noUnpaidVehicles: 'لا توجد مبالغ متبقية عند العملاء حالياً 🎉',
+        btnRecordPayment: 'تسجيل دفعة',
+        btnWhatsAppReminder: 'تذكير واتساب',
+        exportExcelTitle: 'تصدير إلى Excel (CSV)',
+        exportExcelDesc: 'يتم التصدير بترميز UTF-8 BOM لتظهر اللغة العربية والإنجليزية بشكل سليم في Microsoft Excel.',
+        exportJobsBtn: 'تصدير البطاقات',
+        exportExpensesBtn: 'تصدير المصروفات',
+
+        langSectionTitle: 'لغة التطبيق / App Language',
+        cloudTitle: 'ربط Google Sheets (الحفظ السحابي)',
+        cloudSubtitle: 'أدخل رابط Web App ورمز الأمان للمزامنة التلقائية الدائمة.',
+        btnSetupGuide: 'دليل الربط',
+        labelScriptUrl: 'رابط Google Apps Script Web App URL',
+        labelPin: 'رمز الأمان (Security PIN)',
+        btnSaveTest: 'حفظ واختبار الاتصال',
+        btnTesting: 'جاري اختبار الاتصال...',
+        btnSyncNow: 'مزامنة الآن (سحب ورفع البيانات)',
+
+        workshopSettingsTitle: 'إعدادات الورشة والعملة (اختيارية)',
+        labelWorkshopName: 'اسم الورشة (اختياري - يظهر في الفاتورة)',
+        placeholderWorkshopName: 'اتركه فارغاً لإظهار (فاتورة صيانة سيارات) فقط',
+        labelWorkshopPhone: 'رقم الهاتف (اختياري)',
+        labelWorkshopAddress: 'العنوان (اختياري)',
+        labelCurrency: 'العملة',
+        labelDecimals: 'الكسور',
+        labelNextJob: 'البطاقة التالية',
+        btnSaveSettings: 'حفظ الإعدادات',
+
+        backupTitle: 'النسخ الاحتياطي وإدارة البيانات',
+        btnExportJSON: 'تصدير نسخة JSON',
+        btnImportJSON: 'استيراد نسخة JSON',
+        btnClearData: 'مسح البيانات المحلية / التجريبية',
+
+        modalNewJob: 'بطاقة عمل جديدة',
+        modalEditJob: 'تعديل بطاقة',
+        autoJobSubtitle: 'رقم البطاقة التلقائي:',
+        labelDate: 'التاريخ',
+        labelStatus: 'حالة السيارة',
+        customerVehicleInfo: 'بيانات العميل والسيارة',
+        labelCustomerName: 'اسم العميل *',
+        labelPhone: 'رقم الهاتف',
+        labelPlate: 'رقم اللوحة *',
+        labelCarModel: 'السيارة والموديل *',
+        labelOdometer: 'العداد (كم)',
+        labelComplaint: 'وصف العطل / ملاحظات',
+        itemsSectionTitle: 'قطع الغيار وأجور اليد',
+        btnAddItem: '+ إضافة بند',
+        itemDescPlaceholder: 'اسم القطعة أو أجرة العمل...',
+        qtyPlaceholder: 'الكمية',
+        pricePlaceholder: 'السعر',
+        labelSubtotal: 'المجموع قبل الخصم:',
+        labelDiscount: 'الخصم:',
+        labelFinalTotal: 'الإجمالي النهائي:',
+        labelPaid: 'المدفوع',
+        btnPayFull: 'دفع كامل',
+        labelPaymentMethod: 'طريقة الدفع',
+        labelRemaining: 'المتبقي (الآجل):',
+        btnSaveJob: 'حفظ البطاقة',
+        btnDelete: 'حذف',
+
+        modalNewExpense: 'تسجيل مصروف جديد',
+        modalEditExpense: 'تعديل مصروف',
+        labelCategory: 'التصنيف',
+        labelAmount: 'المبلغ *',
+        labelDescription: 'البيان / التفاصيل *',
+        labelNotes: 'ملاحظات (اختياري)',
+        btnSaveExpense: 'حفظ المصروف',
+
+        invoicePreviewTitle: 'معاينة الفاتورة',
+        invoiceDocTitle: 'فاتورة صيانة سيارات',
+        invoiceJobNo: 'رقم البطاقة:',
+        invoiceCustomer: 'العميل:',
+        invoicePhone: 'الهاتف:',
+        invoiceVehicle: 'السيارة:',
+        invoicePlate: 'اللوحة:',
+        invoiceOdometer: 'العداد:',
+        invoiceKm: 'كم',
+        thItem: 'البيان',
+        thQty: 'الكمية',
+        thPrice: 'السعر',
+        thTotal: 'المجموع',
+        noItemsRecorded: 'لا توجد بنود مسجلة',
+        btnPrintPDF: 'طباعة / PDF',
+        btnSendWhatsApp: 'إرسال واتساب',
+
+        quickPayTitle: 'تسجيل دفعة جديدة',
+        labelAmountNow: 'المبلغ المدفوع الآن',
+        btnConfirmPayment: 'تأكيد الدفعة',
+        btnConfirm: 'تأكيد',
+        btnCancel: 'إلغاء',
+
+        guideModalTitle: 'دليل الربط مع Google Sheets (3 خطوات)',
+        guideHTML: `
+          <div class="space-y-3">
+            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <p class="font-extrabold text-slate-900 mb-1">1. إنشاء ملف Google Sheets</p>
+              <p>افتح حسابك في Google Drive وأنشئ جدول بيانات جديد (Google Sheet) باسم <strong>حسابات الورشة</strong>.</p>
+            </div>
+            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <p class="font-extrabold text-slate-900 mb-1">2. إضافة كود Apps Script ونشره</p>
+              <p>من قائمة الجدول اختر <strong>Extensions ← Apps Script</strong>، ثم الصق كود الربط (<code>Code.gs</code>)، واضغط <strong>Deploy ← New deployment ← Web app</strong> واجعل الصلاحية <strong>Anyone</strong>.</p>
+            </div>
+            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <p class="font-extrabold text-slate-900 mb-1">3. لصق الرابط هنا</p>
+              <p>انسخ رابط <strong>Web App URL</strong> والصقه في خانة الرابط بالإعدادات، وتأكد أن رمز الأمان مطابق (الافتراضي <code>1234</code>)، ثم اضغط <strong>حفظ واختبار الاتصال</strong>.</p>
+            </div>
+          </div>
+        `,
+
+        toastSavedJob: 'تم حفظ بطاقة العمل بنجاح',
+        toastDeletedJob: 'تم حذف بطاقة العمل',
+        toastSavedExpense: 'تم حفظ المصروف بنجاح',
+        toastDeletedExpense: 'تم حذف المصروف',
+        toastPaymentRecorded: 'تم تسجيل الدفعة وتحديث المتبقي',
+        toastSettingsSaved: 'تم حفظ الإعدادات بنجاح',
+        toastConnected: 'تم الاتصال بـ Google Sheets بنجاح!',
+        toastSynced: 'تمت المزامنة مع Google Sheets بنجاح',
+        toastSyncError: 'تعذر الاتصال بـ Google Sheets - تم الحفظ محلياً',
+        toastEnterUrl: 'يرجى إدخال رابط Web App URL أولاً',
+        toastExportedCSV: 'تم تصدير ملف Excel (CSV) بنجاح',
+        toastExportedJSON: 'تم تصدير النسخة الاحتياطية JSON',
+        toastImportedJSON: 'تم استيراد النسخة الاحتياطية بنجاح',
+        toastInvalidJSON: 'ملف JSON غير صالح',
+        toastCleared: 'تم مسح البيانات المحلية',
+
+        confirmDeleteJobTitle: 'حذف بطاقة العمل',
+        confirmDeleteJobMsg: 'هل أنت متأكد من حذف هذه البطاقة نهائياً؟',
+        confirmDeleteExpTitle: 'حذف مصروف',
+        confirmDeleteExpMsg: 'هل تريد حذف هذا المصروف نهائياً؟',
+        confirmClearTitle: 'مسح البيانات المحلية / التجريبية',
+        confirmClearMsg: 'سيتم مسح جميع البطاقات والمصروفات المحفوظة محلياً على هذا الهاتف فقط. هل تريد المتابعة؟',
+        confirmImportTitle: 'استيراد نسخة احتياطية',
+        confirmImportMsg: 'سيتم استبدال البيانات المحلية ببيانات الملف المختار. هل تريد المتابعة؟',
+
+        waReminder: (j, rem) => `مرحباً ${j.customerName}، نود تذكيركم بوجود مبلغ متبقي قدره *${rem}* على فاتورة صيانة السيارة ${j.carModel} (لوحة: ${j.plateNumber}) رقم ${j.jobCode}. شكراً لتعاملكم معنا.`
+      },
+
+      en: {
+        appTitle: 'Workshop Manager',
+        syncBtn: 'Sync',
+        statusConnected: 'Connected to Google Sheets',
+        statusSyncing: 'Syncing...',
+        statusLocal: 'Local Mode (Not Connected)',
+        statusError: 'Sync Error - Saved Locally',
+        localBannerText: 'Running in Local Mode. Connect Google Sheets in Settings for permanent cloud backup.',
+        localBannerBtn: 'Connect',
+
+        navHome: 'Home',
+        navJobs: 'Job Cards',
+        navExpenses: 'Expenses',
+        navReports: 'Reports',
+        navSettings: 'Settings',
+
+        periodToday: 'Today',
+        periodMonth: 'Selected Month',
+        kpiIncome: 'Total Income',
+        kpiExpenses: 'Total Expenses',
+        kpiProfit: 'Net Profit',
+        kpiDebt: 'Outstanding Debt',
+        btnNewJob: 'New Job Card',
+        btnNewExpense: 'New Expense',
+        activeVehiclesTitle: 'Active Vehicles in Workshop',
+        viewAll: 'View All',
+        noActiveVehicles: 'No active vehicles in the workshop right now',
+
+        searchJobsPlaceholder: 'Search by plate, customer, phone, or job #...',
+        noMatchingJobs: 'No matching job cards found',
+        totalLabel: 'Total',
+        paidLabel: 'Paid',
+        remainingLabel: 'Balance',
+        btnEditJob: 'Edit Job Card',
+        btnInvoice: 'Invoice',
+
+        filterAll: 'All',
+        filterUnpaid: 'Unpaid / Credit',
+        statuses: {
+          inspection: 'Inspection',
+          in_progress: 'In Progress',
+          ready: 'Ready',
+          delivered: 'Delivered'
+        },
+        paymentMethods: {
+          cash: 'Cash',
+          card: 'Card',
+          transfer: 'Transfer',
+          credit: 'Credit'
+        },
+        expenseCategories: {
+          parts: 'Spare Parts',
+          rent: 'Rent',
+          utilities: 'Electricity & Water',
+          salaries: 'Salaries',
+          tools: 'Tools',
+          other: 'Misc'
+        },
+        itemTypes: {
+          part: 'Spare Part',
+          labor: 'Labor'
+        },
+
+        btnAddExpense: 'Add Expense',
+        totalExpensesMonth: 'Total Expenses (Selected Month)',
+        noExpensesMonth: 'No expenses recorded for this month',
+
+        monthlySummary: 'Monthly Financial Summary',
+        repTotalBilled: 'Total Billed',
+        repCollected: 'Collected Revenue',
+        repNetProfit: 'Net Cash Profit',
+        repAllDebt: 'Total Outstanding Debt (All Time):',
+        expenseBreakdown: 'Expense Breakdown by Category',
+        noExpensesForChart: 'No expenses recorded for this month to display chart',
+        unpaidVehiclesTitle: 'Outstanding Debts / Credit',
+        noUnpaidVehicles: 'No outstanding balances right now 🎉',
+        btnRecordPayment: 'Record Payment',
+        btnWhatsAppReminder: 'WhatsApp Reminder',
+        exportExcelTitle: 'Export to Excel (CSV)',
+        exportExcelDesc: 'Exported with UTF-8 BOM encoding so Arabic & English text opens cleanly in Microsoft Excel.',
+        exportJobsBtn: 'Export Job Cards',
+        exportExpensesBtn: 'Export Expenses',
+
+        langSectionTitle: 'App Language / لغة التطبيق',
+        cloudTitle: 'Google Sheets Cloud Sync',
+        cloudSubtitle: 'Enter your Apps Script Web App URL & PIN for automatic cloud sync.',
+        btnSetupGuide: 'Setup Guide',
+        labelScriptUrl: 'Google Apps Script Web App URL',
+        labelPin: 'Security PIN',
+        btnSaveTest: 'Save & Test Connection',
+        btnTesting: 'Testing Connection...',
+        btnSyncNow: 'Sync Now (Pull & Push)',
+
+        workshopSettingsTitle: 'Workshop & Currency Info (Optional)',
+        labelWorkshopName: 'Workshop Name (Optional - shown on invoice)',
+        placeholderWorkshopName: 'Leave blank to show (Auto Repair Invoice) only',
+        labelWorkshopPhone: 'Phone (Optional)',
+        labelWorkshopAddress: 'Address (Optional)',
+        labelCurrency: 'Currency',
+        labelDecimals: 'Decimals',
+        labelNextJob: 'Next Job #',
+        btnSaveSettings: 'Save Settings',
+
+        backupTitle: 'Backup & Data Management',
+        btnExportJSON: 'Download JSON',
+        btnImportJSON: 'Restore JSON',
+        btnClearData: 'Clear Local / Demo Data',
+
+        modalNewJob: 'New Job Card',
+        modalEditJob: 'Edit Job Card',
+        autoJobSubtitle: 'Auto Job ID:',
+        labelDate: 'Date',
+        labelStatus: 'Vehicle Status',
+        customerVehicleInfo: 'Customer & Vehicle Details',
+        labelCustomerName: 'Customer Name *',
+        labelPhone: 'Phone Number',
+        labelPlate: 'Plate Number *',
+        labelCarModel: 'Car Make/Model *',
+        labelOdometer: 'Odometer (km)',
+        labelComplaint: 'Complaint / Notes',
+        itemsSectionTitle: 'Spare Parts & Labor Items',
+        btnAddItem: '+ Add Item',
+        itemDescPlaceholder: 'Part name or labor service...',
+        qtyPlaceholder: 'Qty',
+        pricePlaceholder: 'Price',
+        labelSubtotal: 'Subtotal:',
+        labelDiscount: 'Discount:',
+        labelFinalTotal: 'Final Total:',
+        labelPaid: 'Paid Amount',
+        btnPayFull: 'Pay Full',
+        labelPaymentMethod: 'Payment Method',
+        labelRemaining: 'Remaining Balance:',
+        btnSaveJob: 'Save Job Card',
+        btnDelete: 'Delete',
+
+        modalNewExpense: 'New Expense',
+        modalEditExpense: 'Edit Expense',
+        labelCategory: 'Category',
+        labelAmount: 'Amount *',
+        labelDescription: 'Description *',
+        labelNotes: 'Notes (Optional)',
+        btnSaveExpense: 'Save Expense',
+
+        invoicePreviewTitle: 'Invoice Preview',
+        invoiceDocTitle: 'Auto Repair Invoice',
+        invoiceJobNo: 'Job Card:',
+        invoiceCustomer: 'Customer:',
+        invoicePhone: 'Phone:',
+        invoiceVehicle: 'Vehicle:',
+        invoicePlate: 'Plate:',
+        invoiceOdometer: 'Odometer:',
+        invoiceKm: 'km',
+        thItem: 'Description',
+        thQty: 'Qty',
+        thPrice: 'Price',
+        thTotal: 'Total',
+        noItemsRecorded: 'No items recorded',
+        btnPrintPDF: 'Print / Save PDF',
+        btnSendWhatsApp: 'Send via WhatsApp',
+
+        quickPayTitle: 'Record Payment',
+        labelAmountNow: 'Amount Paid Now',
+        btnConfirmPayment: 'Confirm Payment',
+        btnConfirm: 'Confirm',
+        btnCancel: 'Cancel',
+
+        guideModalTitle: 'Google Sheets Sync Setup (3 Steps)',
+        guideHTML: `
+          <div class="space-y-3">
+            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <p class="font-extrabold text-slate-900 mb-1">1. Create a Google Sheet</p>
+              <p>Open Google Drive and create a new Google Sheet named <strong>Workshop Accounts</strong>.</p>
+            </div>
+            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <p class="font-extrabold text-slate-900 mb-1">2. Add & Deploy Apps Script</p>
+              <p>In the sheet menu, click <strong>Extensions → Apps Script</strong>, paste your <code>Code.gs</code> script, then click <strong>Deploy → New deployment → Web app</strong> and set access to <strong>Anyone</strong>.</p>
+            </div>
+            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <p class="font-extrabold text-slate-900 mb-1">3. Connect Here</p>
+              <p>Copy the <strong>Web App URL</strong>, paste it in Settings, ensure the PIN matches (default <code>1234</code>), and tap <strong>Save & Test Connection</strong>.</p>
+            </div>
+          </div>
+        `,
+
+        toastSavedJob: 'Job card saved successfully',
+        toastDeletedJob: 'Job card deleted',
+        toastSavedExpense: 'Expense saved successfully',
+        toastDeletedExpense: 'Expense deleted',
+        toastPaymentRecorded: 'Payment recorded & balance updated',
+        toastSettingsSaved: 'Settings saved successfully',
+        toastConnected: 'Connected to Google Sheets!',
+        toastSynced: 'Synced with Google Sheets successfully',
+        toastSyncError: 'Could not reach Google Sheets - saved locally',
+        toastEnterUrl: 'Please enter the Web App URL first',
+        toastExportedCSV: 'Excel (CSV) exported successfully',
+        toastExportedJSON: 'JSON backup downloaded',
+        toastImportedJSON: 'Backup restored successfully',
+        toastInvalidJSON: 'Invalid JSON backup file',
+        toastCleared: 'Local data cleared',
+
+        confirmDeleteJobTitle: 'Delete Job Card',
+        confirmDeleteJobMsg: 'Are you sure you want to permanently delete this job card?',
+        confirmDeleteExpTitle: 'Delete Expense',
+        confirmDeleteExpMsg: 'Are you sure you want to permanently delete this expense?',
+        confirmClearTitle: 'Clear Local / Demo Data',
+        confirmClearMsg: 'This will remove all locally stored job cards and expenses on this device. Continue?',
+        confirmImportTitle: 'Restore JSON Backup',
+        confirmImportMsg: 'This will replace local data with the selected backup file. Continue?',
+
+        waReminder: (j, rem) => `Hello ${j.customerName}, this is a friendly reminder regarding the remaining balance of *${rem}* for ${j.carModel} (Plate: ${j.plateNumber}), Job Card ${j.jobCode}. Thank you.`
+      }
+    };
+
+    // ==================== STORAGE KEYS & APP STATE ====================
+    const KEYS = {
+      LANG: 'ws_pwa_lang_v2',
+      JOBS: 'ws_pwa_jobs_v2',
+      EXPENSES: 'ws_pwa_expenses_v2',
+      SETTINGS: 'ws_pwa_settings_v2',
+      CLOUD: 'ws_pwa_cloud_v2',
+      INIT: 'ws_pwa_init_v2'
+    };
+
+    let state = {
+      lang: 'ar',
+      jobs: [],
+      expenses: [],
+      settings: {
+        workshopName: '',
+        workshopPhone: '',
+        workshopAddress: '',
+        currency: '', // Blank means auto-default: د.ب in AR, BHD in EN
+        decimals: 3,
+        nextJobNumber: 1001
+      },
+      cloud: {
+        scriptUrl: '',
+        pin: '1234',
+        status: 'local' // 'local' | 'connected' | 'syncing' | 'error'
+      },
+      localBannerDismissed: false,
+      activeTab: 'dashboard',
+      dashPeriod: 'today',
+      jobsFilter: 'all',
+      expCatFilter: 'all',
+      currentInvoiceJobId: null
+    };
+
+    function t(key) {
+      return I18N[state.lang][key] ?? key;
+    }
+
+    function getCurrencySymbol() {
+      if (state.settings.currency && state.settings.currency.trim()) {
+        return state.settings.currency.trim();
+      }
+      return state.lang === 'ar' ? 'د.ب' : 'BHD';
+    }
+
+    function formatMoney(val) {
+      const num = parseFloat(val) || 0;
+      const dec = parseInt(state.settings.decimals, 10);
+      const safeDec = (dec === 2 || dec === 3) ? dec : 3;
+      return `${num.toFixed(safeDec)} ${getCurrencySymbol()}`;
+    }
+
+    function getTodayISO() {
+      const now = new Date();
+      return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().split('T')[0];
+    }
+
+    function getCurrentMonthISO() {
+      return getTodayISO().slice(0, 7);
+    }
+
+    function escapeHTML(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function calcJobTotals(items, discount, paid) {
+      const subtotal = (items || []).reduce((s, it) => s + ((parseFloat(it.qty) || 0) * (parseFloat(it.price) || 0)), 0);
+      const disc = parseFloat(discount) || 0;
+      const total = Math.max(0, subtotal - disc);
+      const pd = parseFloat(paid) || 0;
+      const remaining = Math.max(0, total - pd);
+      return { subtotal, discount: disc, total, paid: pd, remaining };
+    }
+
+    function getStatusBadge(code) {
+      switch (code) {
+        case 'inspection': return 'bg-slate-100 text-slate-700 border-slate-200';
+        case 'in_progress': return 'bg-blue-50 text-blue-700 border-blue-200';
+        case 'ready': return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+        case 'delivered': return 'bg-slate-800 text-white border-slate-800';
+        default: return 'bg-slate-100 text-slate-700 border-slate-200';
+      }
+    }
+
+    // ==================== LANGUAGE SWITCHING ====================
+    function setLanguage(lang) {
+      state.lang = (lang === 'en') ? 'en' : 'ar';
+      localStorage.setItem(KEYS.LANG, state.lang);
+      applyLanguageToDOM();
+      renderAll();
+    }
+
+    function toggleLanguage() {
+      setLanguage(state.lang === 'ar' ? 'en' : 'ar');
+    }
+
+    function applyLanguageToDOM() {
+      const isAr = state.lang === 'ar';
+      document.documentElement.lang = state.lang;
+      document.documentElement.dir = isAr ? 'rtl' : 'ltr';
+      document.title = t('appTitle');
+
+      // Header quick toggle button shows target language
+      document.getElementById('btn-lang-toggle').textContent = isAr ? 'EN' : 'عربي';
+      document.getElementById('header-sync-label').textContent = t('syncBtn');
+
+      // Translate static data-i18n elements
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (I18N[state.lang][key] !== undefined) {
+          el.textContent = I18N[state.lang][key];
+        }
+      });
+
+      // Placeholders
+      document.getElementById('jobs-search').placeholder = t('searchJobsPlaceholder');
+      document.getElementById('set-workshop-name').placeholder = t('placeholderWorkshopName');
+      document.getElementById('set-currency').placeholder = isAr ? 'د.ب' : 'BHD';
+
+      // Populate select options dynamically with internal codes
+      populateSelect('job-status', I18N[state.lang].statuses);
+      populateSelect('job-payment-method', I18N[state.lang].paymentMethods);
+      populateSelect('exp-category', I18N[state.lang].expenseCategories);
+      populateSelect('exp-payment-method', {
+        cash: I18N[state.lang].paymentMethods.cash,
+        card: I18N[state.lang].paymentMethods.card,
+        transfer: I18N[state.lang].paymentMethods.transfer
+      });
+      populateSelect('quick-pay-method', {
+        cash: I18N[state.lang].paymentMethods.cash,
+        card: I18N[state.lang].paymentMethods.card,
+        transfer: I18N[state.lang].paymentMethods.transfer
+      });
+
+      // Local mode banner
+      document.getElementById('local-banner-text').textContent = t('localBannerText');
+      document.getElementById('local-banner-btn').textContent = t('localBannerBtn');
+
+      // Language cards active styling
+      const arBtn = document.getElementById('lang-card-ar');
+      const enBtn = document.getElementById('lang-card-en');
+      if (isAr) {
+        arBtn.className = 'min-h-[46px] rounded-xl border-2 border-blue-600 bg-blue-50 text-blue-700 font-extrabold text-sm transition flex items-center justify-center gap-2';
+        enBtn.className = 'min-h-[46px] rounded-xl border-2 border-slate-200 bg-white text-slate-600 font-bold text-sm transition flex items-center justify-center gap-2';
+      } else {
+        enBtn.className = 'min-h-[46px] rounded-xl border-2 border-blue-600 bg-blue-50 text-blue-700 font-extrabold text-sm transition flex items-center justify-center gap-2';
+        arBtn.className = 'min-h-[46px] rounded-xl border-2 border-slate-200 bg-white text-slate-600 font-bold text-sm transition flex items-center justify-center gap-2';
+      }
+
+      // Setup guide content
+      document.getElementById('setup-guide-body').innerHTML = t('guideHTML');
+    }
+
+    function populateSelect(id, mapObj) {
+      const sel = document.getElementById(id);
+      if (!sel) return;
+      const currentVal = sel.value;
+      sel.innerHTML = Object.entries(mapObj)
+        .map(([code, label]) => `<option value="${code}">${escapeHTML(label)}</option>`)
+        .join('');
+      if (currentVal && mapObj[currentVal]) sel.value = currentVal;
+    }
+
+    // ==================== TOAST & CONFIRM MODALS ====================
+    let toastTimeout = null;
+    function showToast(msg, icon = '✅') {
+      const box = document.getElementById('toast-container');
+      document.getElementById('toast-message').textContent = msg;
+      document.getElementById('toast-icon').textContent = icon;
+      box.classList.remove('opacity-0', '-translate-y-4');
+      box.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        box.classList.add('opacity-0', '-translate-y-4');
+        box.classList.remove('opacity-100', 'translate-y-0');
+      }, 3000);
+    }
+
+    let confirmAction = null;
+    function openConfirmModal(title, message, onConfirm) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      confirmAction = onConfirm;
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+    function closeConfirmModal() {
+      document.getElementById('confirm-modal').classList.add('hidden');
+      confirmAction = null;
+    }
+    document.getElementById('confirm-ok-btn').addEventListener('click', () => {
+      if (typeof confirmAction === 'function') confirmAction();
+      closeConfirmModal();
+    });
+
+    function openSetupGuideModal() {
+      document.getElementById('setup-guide-modal').classList.remove('hidden');
+    }
+    function closeSetupGuideModal() {
+      document.getElementById('setup-guide-modal').classList.add('hidden');
+    }
+
+    function dismissLocalBanner() {
+      state.localBannerDismissed = true;
+      document.getElementById('local-mode-banner').classList.add('hidden');
+    }
+
+    // ==================== LOCAL STORAGE PERSISTENCE ====================
+    function loadLocalData() {
+      try {
+        const savedLang = localStorage.getItem(KEYS.LANG);
+        if (savedLang === 'en' || savedLang === 'ar') state.lang = savedLang;
+
+        const savedCloud = localStorage.getItem(KEYS.CLOUD);
+        if (savedCloud) state.cloud = { ...state.cloud, ...JSON.parse(savedCloud) };
+
+        const savedSettings = localStorage.getItem(KEYS.SETTINGS);
+        if (savedSettings) state.settings = { ...state.settings, ...JSON.parse(savedSettings) };
+
+        const hasInit = localStorage.getItem(KEYS.INIT);
+        const savedJobs = localStorage.getItem(KEYS.JOBS);
+        const savedExpenses = localStorage.getItem(KEYS.EXPENSES);
+
+        if (!hasInit && !savedJobs && !state.cloud.scriptUrl) {
+          seedSampleData();
+          localStorage.setItem(KEYS.INIT, '1');
+        } else {
+          state.jobs = JSON.parse(savedJobs || '[]');
+          state.expenses = JSON.parse(savedExpenses || '[]');
+        }
+      } catch (err) {
+        console.error('Load error:', err);
+      }
+    }
+
+    function saveLocalData() {
+      try {
+        localStorage.setItem(KEYS.JOBS, JSON.stringify(state.jobs));
+        localStorage.setItem(KEYS.EXPENSES, JSON.stringify(state.expenses));
+        localStorage.setItem(KEYS.SETTINGS, JSON.stringify(state.settings));
+        localStorage.setItem(KEYS.CLOUD, JSON.stringify(state.cloud));
+      } catch (err) {
+        console.error('Save error:', err);
+      }
+    }
+
+    function seedSampleData() {
+      const today = getTodayISO();
+      state.jobs = [
+        {
+          id: 'job_demo_1',
+          jobNumber: 1001,
+          jobCode: 'JC-1001',
+          date: today,
+          customerName: 'Ahmed Ali',
+          phone: '33445566',
+          plateNumber: '452189',
+          carModel: 'Toyota Camry 2021',
+          mileage: '78500',
+          complaint: 'Periodic service & front brake pads',
+          status: 'in_progress',
+          items: [
+            { type: 'part', name: 'Engine Oil 5W-30', qty: 1, price: 14.5 },
+            { type: 'part', name: 'Oil Filter', qty: 1, price: 3.5 },
+            { type: 'labor', name: 'Service & Brake Labor', qty: 1, price: 8.0 }
+          ],
+          discount: 1.0,
+          total: 25.0,
+          paid: 15.0,
+          remaining: 10.0,
+          paymentMethod: 'cash',
+          updatedAt: new Date().toISOString()
+        },
+        {
+          id: 'job_demo_2',
+          jobNumber: 1002,
+          jobCode: 'JC-1002',
+          date: today,
+          customerName: 'Khalid Hassan',
+          phone: '39112233',
+          plateNumber: '119042',
+          carModel: 'Honda Accord 2020',
+          mileage: '64200',
+          complaint: 'AC gas refill & cabin filter',
+          status: 'ready',
+          items: [
+            { type: 'part', name: 'AC Gas R134a + Filter', qty: 1, price: 12.0 },
+            { type: 'labor', name: 'AC Check & Refill', qty: 1, price: 6.0 }
+          ],
+          discount: 0,
+          total: 18.0,
+          paid: 18.0,
+          remaining: 0,
+          paymentMethod: 'card',
+          updatedAt: new Date().toISOString()
+        }
+      ];
+      state.expenses = [
+        {
+          id: 'exp_demo_1',
+          date: today,
+          category: 'parts',
+          description: 'Engine oils & filters stock',
+          amount: 12.5,
+          paymentMethod: 'cash',
+          notes: '',
+          updatedAt: new Date().toISOString()
+        },
+        {
+          id: 'exp_demo_2',
+          date: today,
+          category: 'tools',
+          description: 'Socket wrench set',
+          amount: 8.0,
+          paymentMethod: 'card',
+          notes: '',
+          updatedAt: new Date().toISOString()
+        }
+      ];
+      state.settings.nextJobNumber = 1003;
+      saveLocalData();
+    }
+
+    // ==================== GOOGLE SHEETS CLOUD SYNC ====================
+    function setCloudStatus(status) {
+      state.cloud.status = status;
+      const dot = document.getElementById('sync-dot');
+      const txt = document.getElementById('sync-status-text');
+      const icon = document.getElementById('header-sync-icon');
+      const banner = document.getElementById('local-mode-banner');
+
+      icon.classList.remove('spin-anim');
+      if (status === 'syncing') {
+        dot.className = 'w-2 h-2 rounded-full bg-blue-400 shrink-0';
+        txt.textContent = t('statusSyncing');
+        icon.classList.add('spin-anim');
+      } else if (status === 'connected') {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 shrink-0';
+        txt.textContent = t('statusConnected');
+        banner.classList.add('hidden');
+      } else if (status === 'error') {
+        dot.className = 'w-2 h-2 rounded-full bg-rose-400 shrink-0';
+        txt.textContent = t('statusError');
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400 shrink-0';
+        txt.textContent = t('statusLocal');
+        if (!state.localBannerDismissed) banner.classList.remove('hidden');
+      }
+    }
+
+    async function cloudPost(payload, silent = false) {
+      if (!state.cloud.scriptUrl) return { ok: false, localOnly: true };
+      setCloudStatus('syncing');
+      try {
+        const res = await fetch(state.cloud.scriptUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ ...payload, pin: state.cloud.pin })
+        });
+        const data = await res.json();
+        if (data && data.ok) {
+          setCloudStatus('connected');
+          saveLocalData();
+          return data;
+        } else {
+          setCloudStatus('error');
+          if (!silent) showToast(data?.error || t('toastSyncError'), '⚠️');
+          return { ok: false };
+        }
+      } catch (err) {
+        setCloudStatus('error');
+        if (!silent) showToast(t('toastSyncError'), '⚠️');
+        return { ok: false };
+      }
+    }
+
+    async function syncNowFull(silent = false) {
+      if (!state.cloud.scriptUrl) {
+        if (!silent) {
+          switchTab('settings');
+          showToast(t('toastEnterUrl'), '☁️');
+        }
+        return false;
+      }
+      const res = await cloudPost({
+        action: 'syncAll',
+        jobs: state.jobs,
+        expenses: state.expenses,
+        settings: state.settings
+      }, silent);
+
+      if (res.ok) {
+        if (Array.isArray(res.jobs)) state.jobs = res.jobs;
+        if (Array.isArray(res.expenses)) state.expenses = res.expenses;
+        if (res.settings) state.settings = { ...state.settings, ...res.settings };
+        saveLocalData();
+        renderAll();
+        if (!silent) showToast(t('toastSynced'), '☁️');
+        return true;
+      }
+      return false;
+    }
+
+    async function handleHeaderSync() {
+      await syncNowFull(false);
+    }
+
+    async function saveAndTestCloudConnection() {
+      const url = document.getElementById('set-script-url').value.trim();
+      const pin = document.getElementById('set-pin').value.trim() || '1234';
+      if (!url) {
+        showToast(t('toastEnterUrl'), '⚠️');
+        return;
+      }
+      state.cloud.scriptUrl = url;
+      state.cloud.pin = pin;
+      saveLocalData();
+
+      const btn = document.getElementById('btn-test-connection');
+      btn.disabled = true;
+      btn.innerHTML = `<span>⏳</span><span>${t('btnTesting')}</span>`;
+
+      const res = await cloudPost({ action: 'ping' });
+      btn.disabled = false;
+      btn.innerHTML = `<span>🔗</span><span>${t('btnSaveTest')}</span>`;
+
+      if (res.ok) {
+        showToast(t('toastConnected'), '✅');
+        await syncNowFull(true);
+      }
+    }
+
+    // ==================== NAVIGATION ====================
+    function switchTab(tab) {
+      state.activeTab = tab;
+      ['dashboard', 'jobs', 'expenses', 'reports', 'settings'].forEach(tb => {
+        const sec = document.getElementById(`tab-${tb}`);
+        const nav = document.getElementById(`nav-${tb}`);
+        if (tb === tab) {
+          sec.classList.remove('hidden');
+          nav.classList.remove('text-slate-400', 'font-semibold');
+          nav.classList.add('text-blue-600', 'font-bold');
+        } else {
+          sec.classList.add('hidden');
+          nav.classList.add('text-slate-400', 'font-semibold');
+          nav.classList.remove('text-blue-600', 'font-bold');
+        }
+      });
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function filterJobsByRemaining() {
+      state.jobsFilter = 'unpaid';
+      switchTab('jobs');
+    }
+
+    // ==================== TAB 1: DASHBOARD ====================
+    function setDashboardPeriod(period) {
+      state.dashPeriod = period;
+      renderDashboard();
+    }
+
+    function renderDashboard() {
+      const btnToday = document.getElementById('dash-btn-today');
+      const btnMonth = document.getElementById('dash-btn-month');
+      const picker = document.getElementById('dash-month-picker');
+
+      btnToday.textContent = t('periodToday');
+      btnMonth.textContent = t('periodMonth');
+
+      if (state.dashPeriod === 'today') {
+        btnToday.className = 'flex-1 min-h-[40px] rounded-xl text-xs sm:text-sm font-bold transition bg-slate-900 text-white';
+        btnMonth.className = 'flex-1 min-h-[40px] rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:bg-slate-100';
+        picker.classList.add('hidden');
+      } else {
+        btnMonth.className = 'flex-1 min-h-[40px] rounded-xl text-xs sm:text-sm font-bold transition bg-slate-900 text-white';
+        btnToday.className = 'flex-1 min-h-[40px] rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:bg-slate-100';
+        picker.classList.remove('hidden');
+      }
+
+      const today = getTodayISO();
+      const selectedMonth = picker.value || getCurrentMonthISO();
+      const inPeriod = (d) => d && (state.dashPeriod === 'today' ? d === today : d.startsWith(selectedMonth));
+
+      const income = state.jobs.filter(j => inPeriod(j.date)).reduce((s, j) => s + (parseFloat(j.paid) || 0), 0);
+      const expenses = state.expenses.filter(e => inPeriod(e.date)).reduce((s, e) => s + (parseFloat(e.amount) || 0), 0);
+      const profit = income - expenses;
+      const allRemaining = state.jobs.reduce((s, j) => s + (parseFloat(j.remaining) || 0), 0);
+
+      document.getElementById('dash-income').textContent = formatMoney(income);
+      document.getElementById('dash-expenses').textContent = formatMoney(expenses);
+      const pEl = document.getElementById('dash-profit');
+      pEl.textContent = formatMoney(profit);
+      pEl.className = `text-base sm:text-lg font-extrabold tracking-tight ${profit >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+      document.getElementById('dash-remaining').textContent = formatMoney(allRemaining);
+
+      const activeCars = state.jobs.filter(j => j.status !== 'delivered');
+      document.getElementById('dash-active-count').textContent = activeCars.length;
+
+      const listEl = document.getElementById('dash-active-list');
+      if (activeCars.length === 0) {
+        listEl.innerHTML = `<div class="bg-white border border-dashed border-slate-300 rounded-2xl p-6 text-center text-slate-400 text-xs sm:text-sm font-semibold">${t('noActiveVehicles')}</div>`;
+        return;
+      }
+
+      listEl.innerHTML = activeCars.map(job => `
+        <div onclick="openJobModal('${job.id}')" class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-200/90 active:scale-[0.99] transition cursor-pointer flex items-center justify-between gap-3">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2 mb-1">
+              <span class="bg-slate-900 text-white text-[11px] font-extrabold px-2 py-0.5 rounded-lg">${escapeHTML(job.plateNumber)}</span>
+              <span class="text-xs sm:text-sm font-extrabold text-slate-800 truncate">${escapeHTML(job.carModel)}</span>
+            </div>
+            <p class="text-xs text-slate-500 font-semibold truncate">👤 ${escapeHTML(job.customerName)} • ${escapeHTML(job.jobCode || ('JC-' + job.jobNumber))}</p>
+          </div>
+          <div class="flex flex-col items-end gap-1.5 shrink-0">
+            <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${getStatusBadge(job.status)}">${escapeHTML(I18N[state.lang].statuses[job.status] || job.status)}</span>
+            <span class="text-xs font-extrabold ${(parseFloat(job.remaining) || 0) > 0 ? 'text-amber-600' : 'text-emerald-600'}">
+              ${(parseFloat(job.remaining) || 0) > 0 ? t('remainingLabel') + ': ' + formatMoney(job.remaining) : t('totalLabel') + ': ' + formatMoney(job.total)}
+            </span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // ==================== TAB 2: JOB CARDS ====================
+    function setJobsFilter(code) {
+      state.jobsFilter = code;
+      renderJobsList();
+    }
+
+    function renderJobsList() {
+      const filters = [
+        { code: 'all', label: t('filterAll') },
+        { code: 'inspection', label: I18N[state.lang].statuses.inspection },
+        { code: 'in_progress', label: I18N[state.lang].statuses.in_progress },
+        { code: 'ready', label: I18N[state.lang].statuses.ready },
+        { code: 'delivered', label: I18N[state.lang].statuses.delivered },
+        { code: 'unpaid', label: t('filterUnpaid') }
+      ];
+
+      document.getElementById('jobs-filter-pills').innerHTML = filters.map(f => {
+        const active = state.jobsFilter === f.code;
+        return `<button onclick="setJobsFilter('${f.code}')" class="shrink-0 min-h-[36px] px-3.5 rounded-xl text-xs font-bold border transition ${
+          active ? 'bg-slate-900 text-white border-slate-900 shadow-sm' : 'bg-white text-slate-600 border-slate-200'
+        }">${escapeHTML(f.label)}</button>`;
+      }).join('');
+
+      const q = (document.getElementById('jobs-search').value || '').trim().toLowerCase();
+      const filtered = state.jobs.filter(j => {
+        if (state.jobsFilter === 'unpaid' && (parseFloat(j.remaining) || 0) <= 0) return false;
+        if (state.jobsFilter !== 'all' && state.jobsFilter !== 'unpaid' && j.status !== state.jobsFilter) return false;
+        if (q) {
+          const hay = `${j.jobCode || ''} ${j.jobNumber} ${j.plateNumber} ${j.customerName} ${j.phone} ${j.carModel}`.toLowerCase();
+          return hay.includes(q);
+        }
+        return true;
+      });
+
+      const container = document.getElementById('jobs-list-container');
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="bg-white border border-dashed border-slate-300 rounded-2xl p-8 text-center text-slate-400 text-xs sm:text-sm font-semibold">${t('noMatchingJobs')}</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(job => `
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-extrabold text-blue-600">${escapeHTML(job.jobCode || ('JC-' + job.jobNumber))}</span>
+                <span class="bg-slate-900 text-white text-xs font-extrabold px-2.5 py-0.5 rounded-lg">${escapeHTML(job.plateNumber)}</span>
+                <span class="text-[11px] font-bold text-slate-400">${job.date}</span>
+              </div>
+              <h3 class="text-sm font-extrabold text-slate-900 mt-1.5">${escapeHTML(job.carModel)}</h3>
+              <p class="text-xs text-slate-600 font-semibold">👤 ${escapeHTML(job.customerName)} ${job.phone ? '• 📞 ' + escapeHTML(job.phone) : ''}</p>
+            </div>
+            <span class="text-[10px] font-bold px-2.5 py-1 rounded-full border shrink-0 ${getStatusBadge(job.status)}">${escapeHTML(I18N[state.lang].statuses[job.status] || job.status)}</span>
+          </div>
+
+          ${job.complaint ? `<p class="text-xs text-slate-500 bg-slate-50 px-3 py-2 rounded-xl border border-slate-100">${escapeHTML(job.complaint)}</p>` : ''}
+
+          <div class="grid grid-cols-3 gap-2 bg-slate-50 p-2.5 rounded-xl text-center border border-slate-100">
+            <div>
+              <p class="text-[10px] font-bold text-slate-400">${t('totalLabel')}</p>
+              <p class="text-xs font-extrabold text-slate-800">${formatMoney(job.total)}</p>
+            </div>
+            <div>
+              <p class="text-[10px] font-bold text-slate-400">${t('paidLabel')}</p>
+              <p class="text-xs font-extrabold text-emerald-600">${formatMoney(job.paid)}</p>
+            </div>
+            <div>
+              <p class="text-[10px] font-bold text-slate-400">${t('remainingLabel')}</p>
+              <p class="text-xs font-extrabold ${(parseFloat(job.remaining) || 0) > 0 ? 'text-amber-600' : 'text-slate-400'}">${formatMoney(job.remaining)}</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 pt-0.5">
+            <button onclick="openJobModal('${job.id}')" class="min-h-[42px] bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5">
+              <span>✏️</span>
+              <span>${t('btnEditJob')}</span>
+            </button>
+            <button onclick="openInvoiceModal('${job.id}')" class="min-h-[42px] bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-sm">
+              <span>🧾</span>
+              <span>${t('btnInvoice')}</span>
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // ==================== JOB CARD MODAL ====================
+    function openJobModal(jobId = null) {
+      const container = document.getElementById('job-items-container');
+      container.innerHTML = '';
+
+      if (jobId) {
+        const job = state.jobs.find(j => j.id === jobId);
+        if (!job) return;
+        document.getElementById('job-edit-id').value = job.id;
+        document.getElementById('job-modal-title').textContent = `${t('modalEditJob')} ${job.jobCode || ('JC-' + job.jobNumber)}`;
+        document.getElementById('job-modal-subtitle').textContent = `${job.carModel} • ${job.plateNumber}`;
+        document.getElementById('job-date').value = job.date || getTodayISO();
+        document.getElementById('job-status').value = job.status || 'inspection';
+        document.getElementById('job-customer').value = job.customerName || '';
+        document.getElementById('job-phone').value = job.phone || '';
+        document.getElementById('job-plate').value = job.plateNumber || '';
+        document.getElementById('job-model').value = job.carModel || '';
+        document.getElementById('job-mileage').value = job.mileage || '';
+        document.getElementById('job-complaint').value = job.complaint || '';
+        document.getElementById('job-discount').value = job.discount || 0;
+        document.getElementById('job-paid').value = job.paid || 0;
+        document.getElementById('job-payment-method').value = job.paymentMethod || 'cash';
+        document.getElementById('btn-delete-job').classList.remove('hidden');
+
+        if (Array.isArray(job.items) && job.items.length > 0) {
+          job.items.forEach(it => addJobItemRow(it));
+        } else {
+          addJobItemRow();
+        }
+      } else {
+        document.getElementById('job-form').reset();
+        document.getElementById('job-edit-id').value = '';
+        document.getElementById('job-modal-title').textContent = t('modalNewJob');
+        document.getElementById('job-modal-subtitle').textContent = `${t('autoJobSubtitle')} JC-${state.settings.nextJobNumber || 1001}`;
+        document.getElementById('job-date').value = getTodayISO();
+        document.getElementById('job-status').value = 'inspection';
+        document.getElementById('job-discount').value = 0;
+        document.getElementById('job-paid').value = 0;
+        document.getElementById('job-payment-method').value = 'cash';
+        document.getElementById('btn-delete-job').classList.add('hidden');
+        addJobItemRow();
+      }
+
+      recalcJobModal();
+      document.getElementById('job-modal').classList.remove('hidden');
+    }
+
+    function closeJobModal() {
+      document.getElementById('job-modal').classList.add('hidden');
+    }
+
+    function addJobItemRow(item = { type: 'part', name: '', qty: 1, price: '' }) {
+      const container = document.getElementById('job-items-container');
+      const row = document.createElement('div');
+      row.className = 'job-item-row bg-slate-50 p-2.5 rounded-2xl border border-slate-200 space-y-2';
+      row.innerHTML = `
+        <div class="flex items-center gap-2">
+          <input type="text" class="ji-name flex-1 min-h-[40px] bg-white border border-slate-200 rounded-xl px-3 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="${escapeHTML(t('itemDescPlaceholder'))}" value="${escapeHTML(item.name)}" />
+          <button type="button" onclick="this.closest('.job-item-row').remove(); recalcJobModal();" class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-100 flex items-center justify-center text-xs font-bold shrink-0">✕</button>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <select class="ji-type min-h-[38px] bg-white border border-slate-200 rounded-xl px-2 text-xs font-bold focus:outline-none">
+            <option value="part" ${item.type === 'part' ? 'selected' : ''}>${escapeHTML(I18N[state.lang].itemTypes.part)}</option>
+            <option value="labor" ${item.type === 'labor' ? 'selected' : ''}>${escapeHTML(I18N[state.lang].itemTypes.labor)}</option>
+          </select>
+          <input type="number" step="any" min="1" class="ji-qty min-h-[38px] bg-white border border-slate-200 rounded-xl px-2 text-xs font-bold text-center focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="${escapeHTML(t('qtyPlaceholder'))}" value="${item.qty || 1}" oninput="recalcJobModal()" />
+          <input type="number" step="any" min="0" class="ji-price min-h-[38px] bg-white border border-slate-200 rounded-xl px-2 text-xs font-bold text-center focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="${escapeHTML(t('pricePlaceholder'))}" value="${item.price !== '' && item.price !== undefined ? item.price : ''}" oninput="recalcJobModal()" />
+        </div>
+      `;
+      container.appendChild(row);
+    }
+
+    function readJobItemsFromModal() {
+      const items = [];
+      document.querySelectorAll('#job-items-container .job-item-row').forEach(row => {
+        const name = row.querySelector('.ji-name').value.trim();
+        const type = row.querySelector('.ji-type').value;
+        const qty = parseFloat(row.querySelector('.ji-qty').value) || 0;
+        const price = parseFloat(row.querySelector('.ji-price').value) || 0;
+        if (name || price > 0) {
+          items.push({ type, name: name || I18N[state.lang].itemTypes[type], qty: qty || 1, price });
+        }
+      });
+      return items;
+    }
+
+    function recalcJobModal() {
+      const items = readJobItemsFromModal();
+      const discount = document.getElementById('job-discount').value;
+      const paid = document.getElementById('job-paid').value;
+      const tot = calcJobTotals(items, discount, paid);
+      document.getElementById('job-calc-subtotal').textContent = formatMoney(tot.subtotal);
+      document.getElementById('job-calc-total').textContent = formatMoney(tot.total);
+      document.getElementById('job-calc-remaining').textContent = formatMoney(tot.remaining);
+    }
+
+    function fillFullJobPayment() {
+      const items = readJobItemsFromModal();
+      const tot = calcJobTotals(items, document.getElementById('job-discount').value, 0);
+      const dec = parseInt(state.settings.decimals, 10) || 3;
+      document.getElementById('job-paid').value = tot.total.toFixed(dec);
+      if (document.getElementById('job-payment-method').value === 'credit') {
+        document.getElementById('job-payment-method').value = 'cash';
+      }
+      recalcJobModal();
+    }
+
+    async function handleSaveJob(e) {
+      e.preventDefault();
+      const editId = document.getElementById('job-edit-id').value;
+      const items = readJobItemsFromModal();
+      const discount = parseFloat(document.getElementById('job-discount').value) || 0;
+      const paid = parseFloat(document.getElementById('job-paid').value) || 0;
+      const tot = calcJobTotals(items, discount, paid);
+
+      let jobObj;
+      if (editId) {
+        const idx = state.jobs.findIndex(j => j.id === editId);
+        if (idx === -1) return;
+        jobObj = {
+          ...state.jobs[idx],
+          date: document.getElementById('job-date').value,
+          customerName: document.getElementById('job-customer').value.trim(),
+          phone: document.getElementById('job-phone').value.trim(),
+          plateNumber: document.getElementById('job-plate').value.trim(),
+          carModel: document.getElementById('job-model').value.trim(),
+          mileage: document.getElementById('job-mileage').value.trim(),
+          complaint: document.getElementById('job-complaint').value.trim(),
+          status: document.getElementById('job-status').value,
+          items,
+          discount: tot.discount,
+          total: tot.total,
+          paid: tot.paid,
+          remaining: tot.remaining,
+          paymentMethod: document.getElementById('job-payment-method').value,
+          updatedAt: new Date().toISOString()
+        };
+        state.jobs[idx] = jobObj;
+      } else {
+        const jobNumber = parseInt(state.settings.nextJobNumber, 10) || 1001;
+        state.settings.nextJobNumber = jobNumber + 1;
+        jobObj = {
+          id: 'job_' + Date.now(),
+          jobNumber,
+          jobCode: 'JC-' + jobNumber,
+          date: document.getElementById('job-date').value,
+          customerName: document.getElementById('job-customer').value.trim(),
+          phone: document.getElementById('job-phone').value.trim(),
+          plateNumber: document.getElementById('job-plate').value.trim(),
+          carModel: document.getElementById('job-model').value.trim(),
+          mileage: document.getElementById('job-mileage').value.trim(),
+          complaint: document.getElementById('job-complaint').value.trim(),
+          status: document.getElementById('job-status').value,
+          items,
+          discount: tot.discount,
+          total: tot.total,
+          paid: tot.paid,
+          remaining: tot.remaining,
+          paymentMethod: document.getElementById('job-payment-method').value,
+          updatedAt: new Date().toISOString()
+        };
+        state.jobs.unshift(jobObj);
+      }
+
+      saveLocalData();
+      closeJobModal();
+      renderAll();
+      showToast(t('toastSavedJob'));
+
+      if (state.cloud.scriptUrl) {
+        await cloudPost({ action: 'saveJob', job: jobObj }, true);
+      }
+    }
+
+    function confirmDeleteJob() {
+      const id = document.getElementById('job-edit-id').value;
+      if (!id) return;
+      openConfirmModal(t('confirmDeleteJobTitle'), t('confirmDeleteJobMsg'), async () => {
+        state.jobs = state.jobs.filter(j => j.id !== id);
+        saveLocalData();
+        closeJobModal();
+        renderAll();
+        showToast(t('toastDeletedJob'), '🗑️');
+        if (state.cloud.scriptUrl) {
+          await cloudPost({ action: 'deleteJob', id }, true);
+        }
+      });
+    }
+
+    // ==================== INVOICE PREVIEW & WHATSAPP ====================
+    function openInvoiceModal(jobId) {
+      const job = state.jobs.find(j => j.id === jobId);
+      if (!job) return;
+      state.currentInvoiceJobId = jobId;
+      const tot = calcJobTotals(job.items, job.discount, job.paid);
+      const isAr = state.lang === 'ar';
+
+      const shopHeader = (state.settings.workshopName || state.settings.workshopPhone || state.settings.workshopAddress)
+        ? `<div class="text-center pb-3 border-b border-slate-200">
+            ${state.settings.workshopName ? `<h2 class="text-lg font-extrabold text-slate-900">${escapeHTML(state.settings.workshopName)}</h2>` : ''}
+            ${state.settings.workshopAddress ? `<p class="text-xs font-semibold text-slate-500 mt-0.5">${escapeHTML(state.settings.workshopAddress)}</p>` : ''}
+            ${state.settings.workshopPhone ? `<p class="text-xs font-bold text-slate-500 mt-0.5">${escapeHTML(state.settings.workshopPhone)}</p>` : ''}
+          </div>`
+        : '';
+
+      const rowsHTML = (job.items && job.items.length > 0)
+        ? job.items.map(it => `
+            <tr class="border-b border-slate-100">
+              <td class="py-2 px-1 text-xs font-bold text-slate-800">${escapeHTML(it.name)} <span class="text-[10px] text-slate-400">(${escapeHTML(I18N[state.lang].itemTypes[it.type] || it.type)})</span></td>
+              <td class="py-2 text-center text-xs font-semibold text-slate-600">${it.qty}</td>
+              <td class="py-2 text-center text-xs font-semibold text-slate-600">${formatMoney(it.price)}</td>
+              <td class="py-2 px-1 ${isAr ? 'text-left' : 'text-right'} text-xs font-extrabold text-slate-900">${formatMoney(it.qty * it.price)}</td>
+            </tr>
+          `).join('')
+        : `<tr><td colspan="4" class="py-4 text-center text-xs text-slate-400">${t('noItemsRecorded')}</td></tr>`;
+
+      document.getElementById('print-invoice-area').innerHTML = `
+        ${shopHeader}
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900">${t('invoiceDocTitle')}</h3>
+            <p class="text-xs font-bold text-slate-500">${t('invoiceJobNo')} ${escapeHTML(job.jobCode || ('JC-' + job.jobNumber))}</p>
+          </div>
+          <div class="${isAr ? 'text-left' : 'text-right'}">
+            <p class="text-[11px] font-bold text-slate-400">${t('labelDate')}</p>
+            <p class="text-xs font-extrabold text-slate-800">${job.date}</p>
+          </div>
+        </div>
+
+        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 grid grid-cols-2 gap-2 text-xs">
+          <div><span class="text-slate-400 font-semibold">${t('invoiceCustomer')}</span> <strong class="text-slate-800">${escapeHTML(job.customerName)}</strong></div>
+          <div><span class="text-slate-400 font-semibold">${t('invoicePhone')}</span> <strong class="text-slate-800">${escapeHTML(job.phone || '-')}</strong></div>
+          <div><span class="text-slate-400 font-semibold">${t('invoiceVehicle')}</span> <strong class="text-slate-800">${escapeHTML(job.carModel)}</strong></div>
+          <div><span class="text-slate-400 font-semibold">${t('invoicePlate')}</span> <strong class="text-slate-800">${escapeHTML(job.plateNumber)}</strong></div>
+          ${job.mileage ? `<div class="col-span-2"><span class="text-slate-400 font-semibold">${t('invoiceOdometer')}</span> <strong class="text-slate-800">${escapeHTML(job.mileage)} ${t('invoiceKm')}</strong></div>` : ''}
+        </div>
+
+        <table class="w-full ${isAr ? 'text-right' : 'text-left'} border-collapse">
+          <thead>
+            <tr class="bg-slate-900 text-white text-[11px]">
+              <th class="py-2 px-2 ${isAr ? 'rounded-r-lg' : 'rounded-l-lg'}">${t('thItem')}</th>
+              <th class="py-2 text-center">${t('thQty')}</th>
+              <th class="py-2 text-center">${t('thPrice')}</th>
+              <th class="py-2 px-2 ${isAr ? 'text-left rounded-l-lg' : 'text-right rounded-r-lg'}">${t('thTotal')}</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHTML}</tbody>
+        </table>
+
+        <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-1.5 text-xs">
+          <div class="flex justify-between">
+            <span class="text-slate-500 font-semibold">${t('labelSubtotal')}</span>
+            <span class="font-bold text-slate-800">${formatMoney(tot.subtotal)}</span>
+          </div>
+          ${tot.discount > 0 ? `
+            <div class="flex justify-between text-rose-600">
+              <span class="font-semibold">${t('labelDiscount')}</span>
+              <span class="font-bold">- ${formatMoney(tot.discount)}</span>
+            </div>` : ''}
+          <div class="flex justify-between pt-2 border-t border-slate-200 text-sm">
+            <span class="font-extrabold text-slate-900">${t('labelFinalTotal')}</span>
+            <span class="font-extrabold text-slate-900">${formatMoney(tot.total)}</span>
+          </div>
+          <div class="flex justify-between text-emerald-700">
+            <span class="font-bold">${t('paidLabel')} (${escapeHTML(I18N[state.lang].paymentMethods[job.paymentMethod] || job.paymentMethod)}):</span>
+            <span class="font-extrabold">${formatMoney(tot.paid)}</span>
+          </div>
+          ${tot.remaining > 0 ? `
+            <div class="flex justify-between text-amber-700">
+              <span class="font-bold">${t('remainingLabel')}:</span>
+              <span class="font-extrabold">${formatMoney(tot.remaining)}</span>
+            </div>` : ''}
+        </div>
+      `;
+      document.getElementById('invoice-modal').classList.remove('hidden');
+    }
+
+    function closeInvoiceModal() {
+      document.getElementById('invoice-modal').classList.add('hidden');
+      state.currentInvoiceJobId = null;
+    }
+
+    function formatWhatsAppPhone(rawPhone) {
+      let p = String(rawPhone || '').replace(/[^0-9]/g, '');
+      if (!p) return '';
+      if (p.startsWith('00')) p = p.slice(2);
+      if (p.length === 8) p = '973' + p;
+      return p;
+    }
+
+    function sendInvoiceWhatsApp() {
+      const job = state.jobs.find(j => j.id === state.currentInvoiceJobId);
+      if (!job) return;
+      const tot = calcJobTotals(job.items, job.discount, job.paid);
+
+      const lines = [];
+      if (state.settings.workshopName) lines.push(`*${state.settings.workshopName}*`);
+      lines.push(`🧾 *${t('invoiceDocTitle')} ${job.jobCode || ('JC-' + job.jobNumber)}*`);
+      lines.push(`📅 ${t('labelDate')}: ${job.date}`);
+      lines.push(`👤 ${t('invoiceCustomer')} ${job.customerName}`);
+      lines.push(`🚗 ${t('invoiceVehicle')} ${job.carModel} (${job.plateNumber})`);
+      lines.push(`------------------`);
+      (job.items || []).forEach(it => {
+        lines.push(`• ${it.name} (${it.qty} × ${formatMoney(it.price)}) = ${formatMoney(it.qty * it.price)}`);
+      });
+      lines.push(`------------------`);
+      if (tot.discount > 0) lines.push(`${t('labelDiscount')} -${formatMoney(tot.discount)}`);
+      lines.push(`*${t('labelFinalTotal')} ${formatMoney(tot.total)}*`);
+      lines.push(`${t('paidLabel')}: ${formatMoney(tot.paid)} (${I18N[state.lang].paymentMethods[job.paymentMethod] || job.paymentMethod})`);
+      if (tot.remaining > 0) lines.push(`*${t('remainingLabel')}: ${formatMoney(tot.remaining)}*`);
+
+      const phone = formatWhatsAppPhone(job.phone);
+      const url = phone
+        ? `https://wa.me/${phone}?text=${encodeURIComponent(lines.join('\n'))}`
+        : `https://wa.me/?text=${encodeURIComponent(lines.join('\n'))}`;
+      window.open(url, '_blank');
+    }
+
+    // ==================== TAB 3: EXPENSES ====================
+    function setExpCatFilter(code) {
+      state.expCatFilter = code;
+      renderExpensesList();
+    }
+
+    function openExpenseModal(expId = null) {
+      if (expId) {
+        const exp = state.expenses.find(e => e.id === expId);
+        if (!exp) return;
+        document.getElementById('exp-edit-id').value = exp.id;
+        document.getElementById('expense-modal-title').textContent = t('modalEditExpense');
+        document.getElementById('exp-date').value = exp.date || getTodayISO();
+        document.getElementById('exp-category').value = exp.category || 'parts';
+        document.getElementById('exp-amount').value = exp.amount || '';
+        document.getElementById('exp-payment-method').value = exp.paymentMethod || 'cash';
+        document.getElementById('exp-description').value = exp.description || '';
+        document.getElementById('exp-notes').value = exp.notes || '';
+        document.getElementById('btn-delete-expense').classList.remove('hidden');
+      } else {
+        document.getElementById('expense-form').reset();
+        document.getElementById('exp-edit-id').value = '';
+        document.getElementById('expense-modal-title').textContent = t('modalNewExpense');
+        document.getElementById('exp-date').value = getTodayISO();
+        document.getElementById('exp-category').value = 'parts';
+        document.getElementById('exp-payment-method').value = 'cash';
+        document.getElementById('btn-delete-expense').classList.add('hidden');
+      }
+      document.getElementById('expense-modal').classList.remove('hidden');
+    }
+
+    function closeExpenseModal() {
+      document.getElementById('expense-modal').classList.add('hidden');
+    }
+
+    async function handleSaveExpense(e) {
+      e.preventDefault();
+      const editId = document.getElementById('exp-edit-id').value;
+      const expObj = {
+        id: editId || ('exp_' + Date.now()),
+        date: document.getElementById('exp-date').value,
+        category: document.getElementById('exp-category').value,
+        description: document.getElementById('exp-description').value.trim(),
+        amount: parseFloat(document.getElementById('exp-amount').value) || 0,
+        paymentMethod: document.getElementById('exp-payment-method').value,
+        notes: document.getElementById('exp-notes').value.trim(),
+        updatedAt: new Date().toISOString()
+      };
+
+      if (editId) {
+        const idx = state.expenses.findIndex(x => x.id === editId);
+        if (idx !== -1) state.expenses[idx] = expObj;
+      } else {
+        state.expenses.unshift(expObj);
+      }
+
+      saveLocalData();
+      closeExpenseModal();
+      renderAll();
+      showToast(t('toastSavedExpense'));
+
+      if (state.cloud.scriptUrl) {
+        await cloudPost({ action: 'saveExpense', expense: expObj }, true);
+      }
+    }
+
+    function confirmDeleteExpenseModal() {
+      const id = document.getElementById('exp-edit-id').value;
+      if (!id) return;
+      openConfirmModal(t('confirmDeleteExpTitle'), t('confirmDeleteExpMsg'), async () => {
+        state.expenses = state.expenses.filter(e => e.id !== id);
+        saveLocalData();
+        closeExpenseModal();
+        renderAll();
+        showToast(t('toastDeletedExpense'), '🗑️');
+        if (state.cloud.scriptUrl) {
+          await cloudPost({ action: 'deleteExpense', id }, true);
+        }
+      });
+    }
+
+    function renderExpensesList() {
+      const month = document.getElementById('exp-month-filter').value || getCurrentMonthISO();
+      const monthExps = state.expenses.filter(e => (e.date || '').startsWith(month));
+
+      const catPills = [{ code: 'all', label: t('filterAll') }].concat(
+        Object.entries(I18N[state.lang].expenseCategories).map(([code, label]) => ({ code, label }))
+      );
+
+      document.getElementById('exp-category-pills').innerHTML = catPills.map(c => {
+        const active = state.expCatFilter === c.code;
+        return `<button onclick="setExpCatFilter('${c.code}')" class="shrink-0 min-h-[36px] px-3.5 rounded-xl text-xs font-bold border transition ${
+          active ? 'bg-rose-600 text-white border-rose-600 shadow-sm' : 'bg-white text-slate-600 border-slate-200'
+        }">${escapeHTML(c.label)}</button>`;
+      }).join('');
+
+      const filtered = monthExps.filter(e => state.expCatFilter === 'all' || e.category === state.expCatFilter);
+      const total = filtered.reduce((s, e) => s + (parseFloat(e.amount) || 0), 0);
+      document.getElementById('exp-month-total').textContent = formatMoney(total);
+
+      const container = document.getElementById('expenses-list-container');
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="bg-white border border-dashed border-slate-300 rounded-2xl p-6 text-center text-slate-400 text-xs sm:text-sm font-semibold">${t('noExpensesMonth')}</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(exp => `
+        <div onclick="openExpenseModal('${exp.id}')" class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-200 active:scale-[0.99] transition cursor-pointer flex items-center justify-between gap-3">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2 mb-1">
+              <span class="bg-rose-50 text-rose-700 border border-rose-100 text-[10px] font-extrabold px-2 py-0.5 rounded-lg">${escapeHTML(I18N[state.lang].expenseCategories[exp.category] || exp.category)}</span>
+              <span class="text-[11px] font-semibold text-slate-400">${exp.date} • ${escapeHTML(I18N[state.lang].paymentMethods[exp.paymentMethod] || exp.paymentMethod)}</span>
+            </div>
+            <p class="text-xs sm:text-sm font-bold text-slate-800 truncate">${escapeHTML(exp.description)}</p>
+          </div>
+          <span class="text-sm font-extrabold text-rose-600 shrink-0">${formatMoney(exp.amount)}</span>
+        </div>
+      `).join('');
+    }
+
+    // ==================== TAB 4: REPORTS & QUICK PAYMENT ====================
+    function renderReports() {
+      const month = document.getElementById('rep-month-picker').value || getCurrentMonthISO();
+      const mJobs = state.jobs.filter(j => (j.date || '').startsWith(month));
+      const mExps = state.expenses.filter(e => (e.date || '').startsWith(month));
+
+      const totalBilled = mJobs.reduce((s, j) => s + (parseFloat(j.total) || 0), 0);
+      const totalPaid = mJobs.reduce((s, j) => s + (parseFloat(j.paid) || 0), 0);
+      const totalExp = mExps.reduce((s, e) => s + (parseFloat(e.amount) || 0), 0);
+      const netProfit = totalPaid - totalExp;
+      const allRemaining = state.jobs.reduce((s, j) => s + (parseFloat(j.remaining) || 0), 0);
+
+      document.getElementById('rep-total-billed').textContent = formatMoney(totalBilled);
+      document.getElementById('rep-total-paid').textContent = formatMoney(totalPaid);
+      document.getElementById('rep-total-expenses').textContent = formatMoney(totalExp);
+      const npEl = document.getElementById('rep-net-profit');
+      npEl.textContent = formatMoney(netProfit);
+      npEl.className = `text-sm sm:text-base font-extrabold mt-0.5 ${netProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+      document.getElementById('rep-all-remaining').textContent = formatMoney(allRemaining);
+
+      // Category breakdown bar chart
+      const barsEl = document.getElementById('rep-category-bars');
+      if (mExps.length === 0 || totalExp <= 0) {
+        barsEl.innerHTML = `<p class="text-xs text-slate-400 font-semibold">${t('noExpensesForChart')}</p>`;
+      } else {
+        const catTotals = {};
+        mExps.forEach(e => {
+          catTotals[e.category] = (catTotals[e.category] || 0) + (parseFloat(e.amount) || 0);
+        });
+        barsEl.innerHTML = Object.entries(catTotals)
+          .sort((a, b) => b[1] - a[1])
+          .map(([cat, amt]) => {
+            const pct = Math.min(100, Math.round((amt / totalExp) * 100));
+            return `
+              <div class="space-y-1">
+                <div class="flex justify-between text-xs font-bold">
+                  <span class="text-slate-700">${escapeHTML(I18N[state.lang].expenseCategories[cat] || cat)}</span>
+                  <span class="text-slate-900">${formatMoney(amt)} (${pct}%)</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                  <div class="h-full bg-rose-500 rounded-full" style="width: ${pct}%"></div>
+                </div>
+              </div>
+            `;
+          }).join('');
+      }
+
+      // Outstanding debts
+      const unpaid = state.jobs.filter(j => (parseFloat(j.remaining) || 0) > 0);
+      document.getElementById('rep-unpaid-count').textContent = unpaid.length;
+      const listEl = document.getElementById('rep-unpaid-list');
+
+      if (unpaid.length === 0) {
+        listEl.innerHTML = `<div class="bg-white border border-dashed border-slate-300 rounded-2xl p-6 text-center text-slate-400 text-xs font-semibold">${t('noUnpaidVehicles')}</div>`;
+        return;
+      }
+
+      listEl.innerHTML = unpaid.map(job => `
+        <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-amber-200/80 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <p class="text-xs sm:text-sm font-extrabold text-slate-900">${escapeHTML(job.customerName)} <span class="text-blue-600">${escapeHTML(job.jobCode || ('JC-' + job.jobNumber))}</span></p>
+              <p class="text-[11px] font-semibold text-slate-500">${escapeHTML(job.carModel)} • ${escapeHTML(job.plateNumber)}</p>
+            </div>
+            <div class="${state.lang === 'ar' ? 'text-left' : 'text-right'}">
+              <p class="text-[10px] font-bold text-amber-700">${t('remainingLabel')}</p>
+              <p class="text-sm font-extrabold text-amber-600">${formatMoney(job.remaining)}</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="openQuickPayModal('${job.id}')" class="min-h-[40px] bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition">💵 ${t('btnRecordPayment')}</button>
+            <button onclick="sendReminderWhatsApp('${job.id}')" class="min-h-[40px] bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold transition">💬 ${t('btnWhatsAppReminder')}</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openQuickPayModal(jobId) {
+      const job = state.jobs.find(j => j.id === jobId);
+      if (!job) return;
+      document.getElementById('quick-pay-job-id').value = job.id;
+      document.getElementById('quick-pay-info').textContent = `${job.customerName} | ${job.carModel} (${job.plateNumber}) | ${t('remainingLabel')}: ${formatMoney(job.remaining)}`;
+      const dec = parseInt(state.settings.decimals, 10) || 3;
+      document.getElementById('quick-pay-amount').value = (parseFloat(job.remaining) || 0).toFixed(dec);
+      document.getElementById('quick-pay-modal').classList.remove('hidden');
+    }
+
+    function closeQuickPayModal() {
+      document.getElementById('quick-pay-modal').classList.add('hidden');
+    }
+
+    async function handleQuickPayment(e) {
+      e.preventDefault();
+      const jobId = document.getElementById('quick-pay-job-id').value;
+      const amt = parseFloat(document.getElementById('quick-pay-amount').value) || 0;
+      const method = document.getElementById('quick-pay-method').value;
+      const idx = state.jobs.findIndex(j => j.id === jobId);
+      if (idx === -1 || amt <= 0) return;
+
+      const job = state.jobs[idx];
+      const newPaid = (parseFloat(job.paid) || 0) + amt;
+      const tot = calcJobTotals(job.items, job.discount, newPaid);
+      job.paid = tot.paid;
+      job.remaining = tot.remaining;
+      job.paymentMethod = method;
+      job.updatedAt = new Date().toISOString();
+
+      saveLocalData();
+      closeQuickPayModal();
+      renderAll();
+      showToast(t('toastPaymentRecorded'));
+
+      if (state.cloud.scriptUrl) {
+        await cloudPost({ action: 'saveJob', job }, true);
+      }
+    }
+
+    function sendReminderWhatsApp(jobId) {
+      const job = state.jobs.find(j => j.id === jobId);
+      if (!job) return;
+      const msg = I18N[state.lang].waReminder(job, formatMoney(job.remaining));
+      const phone = formatWhatsAppPhone(job.phone);
+      const url = phone
+        ? `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`
+        : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+      window.open(url, '_blank');
+    }
+
+    // ==================== TAB 5: SETTINGS & BACKUP ====================
+    function renderSettings() {
+      document.getElementById('set-script-url').value = state.cloud.scriptUrl || '';
+      document.getElementById('set-pin').value = state.cloud.pin || '1234';
+      document.getElementById('set-workshop-name').value = state.settings.workshopName || '';
+      document.getElementById('set-workshop-phone').value = state.settings.workshopPhone || '';
+      document.getElementById('set-workshop-address').value = state.settings.workshopAddress || '';
+      document.getElementById('set-currency').value = state.settings.currency || '';
+      document.getElementById('set-decimals').value = String(state.settings.decimals || 3);
+      document.getElementById('set-next-job').value = state.settings.nextJobNumber || 1001;
+    }
+
+    function handleSaveWorkshopSettings(e) {
+      e.preventDefault();
+      state.settings.workshopName = document.getElementById('set-workshop-name').value.trim();
+      state.settings.workshopPhone = document.getElementById('set-workshop-phone').value.trim();
+      state.settings.workshopAddress = document.getElementById('set-workshop-address').value.trim();
+      state.settings.currency = document.getElementById('set-currency').value.trim();
+      state.settings.decimals = parseInt(document.getElementById('set-decimals').value, 10) || 3;
+      state.settings.nextJobNumber = parseInt(document.getElementById('set-next-job').value, 10) || 1001;
+
+      saveLocalData();
+      renderAll();
+      showToast(t('toastSettingsSaved'));
+    }
+
+    function confirmClearLocalData() {
+      openConfirmModal(t('confirmClearTitle'), t('confirmClearMsg'), () => {
+        state.jobs = [];
+        state.expenses = [];
+        state.settings.nextJobNumber = 1001;
+        saveLocalData();
+        renderAll();
+        showToast(t('toastCleared'), '🗑️');
+      });
+    }
+
+    // ==================== EXPORT CSV (EXCEL) & JSON BACKUP ====================
+    function downloadFile(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function csvCell(v) {
+      return `"${String(v ?? '').replace(/"/g, '""')}"`;
+    }
+
+    function exportJobsCSV() {
+      const headers = state.lang === 'ar'
+        ? ['رقم البطاقة', 'التاريخ', 'العميل', 'الهاتف', 'اللوحة', 'السيارة', 'العداد', 'الحالة', 'الشكوى', 'البنود', 'الخصم', 'الإجمالي', 'المدفوع', 'المتبقي', 'طريقة الدفع']
+        : ['Job ID', 'Date', 'Customer', 'Phone', 'Plate', 'Vehicle', 'Odometer', 'Status', 'Complaint', 'Items', 'Discount', 'Total', 'Paid', 'Balance', 'Payment Method'];
+
+      const rows = state.jobs.map(j => {
+        const itemsStr = (j.items || []).map(i => `${i.name} (${i.qty}x${i.price})`).join(' | ');
+        const stLabel = I18N[state.lang].statuses[j.status] || j.status;
+        const pmLabel = I18N[state.lang].paymentMethods[j.paymentMethod] || j.paymentMethod;
+        return [j.jobCode || ('JC-' + j.jobNumber), j.date, j.customerName, j.phone, j.plateNumber, j.carModel, j.mileage, stLabel, j.complaint, itemsStr, j.discount, j.total, j.paid, j.remaining, pmLabel].map(csvCell).join(',');
+      });
+
+      const csv = '\uFEFF' + [headers.map(csvCell).join(','), ...rows].join('\n');
+      downloadFile(csv, `workshop_jobs_${getTodayISO()}.csv`, 'text/csv;charset=utf-8;');
+      showToast(t('toastExportedCSV'));
+    }
+
+    function exportExpensesCSV() {
+      const headers = state.lang === 'ar'
+        ? ['التاريخ', 'التصنيف', 'البيان', 'المبلغ', 'طريقة الدفع', 'ملاحظات']
+        : ['Date', 'Category', 'Description', 'Amount', 'Payment Method', 'Notes'];
+
+      const rows = state.expenses.map(e => {
+        const catLabel = I18N[state.lang].expenseCategories[e.category] || e.category;
+        const pmLabel = I18N[state.lang].paymentMethods[e.paymentMethod] || e.paymentMethod;
+        return [e.date, catLabel, e.description, e.amount, pmLabel, e.notes || ''].map(csvCell).join(',');
+      });
+
+      const csv = '\uFEFF' + [headers.map(csvCell).join(','), ...rows].join('\n');
+      downloadFile(csv, `workshop_expenses_${getTodayISO()}.csv`, 'text/csv;charset=utf-8;');
+      showToast(t('toastExportedCSV'));
+    }
+
+    function exportBackupJSON() {
+      const data = {
+        version: 2,
+        exportedAt: new Date().toISOString(),
+        settings: state.settings,
+        jobs: state.jobs,
+        expenses: state.expenses
+      };
+      downloadFile(JSON.stringify(data, null, 2), `workshop_backup_${getTodayISO()}.json`, 'application/json');
+      showToast(t('toastExportedJSON'));
+    }
+
+    function importBackupJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!Array.isArray(parsed.jobs) || !Array.isArray(parsed.expenses)) throw new Error('Invalid');
+          openConfirmModal(t('confirmImportTitle'), t('confirmImportMsg'), () => {
+            state.jobs = parsed.jobs;
+            state.expenses = parsed.expenses;
+            if (parsed.settings) state.settings = { ...state.settings, ...parsed.settings };
+            saveLocalData();
+            renderAll();
+            showToast(t('toastImportedJSON'));
+          });
+        } catch (err) {
+          showToast(t('toastInvalidJSON'), '⚠️');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    // ==================== RENDER ALL & INIT ====================
+    function renderHeader() {
+      document.getElementById('header-title').textContent = state.settings.workshopName.trim() || t('appTitle');
+      setCloudStatus(state.cloud.scriptUrl ? (state.cloud.status === 'connected' ? 'connected' : 'local') : 'local');
+    }
+
+    function renderAll() {
+      renderHeader();
+      renderDashboard();
+      renderJobsList();
+      renderExpensesList();
+      renderReports();
+      renderSettings();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadLocalData();
+      const thisMonth = getCurrentMonthISO();
+      document.getElementById('dash-month-picker').value = thisMonth;
+      document.getElementById('exp-month-filter').value = thisMonth;
+      document.getElementById('rep-month-picker').value = thisMonth;
+
+      applyLanguageToDOM();
+      renderAll();
+
+      if (state.cloud.scriptUrl) {
+        syncNowFull(true);
+      }
+    });
+  </script>
+</body>
+</html>
