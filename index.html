@@ -2421,6 +2421,7 @@
         renderDashboard();
         renderJobs();
         renderExpenses();
+        renderAssetsTable();
         renderSettingsForm();
         if (activeTab === 'reports') renderReports();
         if (activeTab === 'customers') renderCustomers();
@@ -2646,9 +2647,7 @@
         const tbody = document.getElementById('expensesTableBody');
         if (filtered.length === 0) {
           tbody.innerHTML = `<tr><td colspan="6" class="p-8 text-center text-slate-400">${t('no_expenses')}</td></tr>`;
-          return;
-        }
-
+        } else {
         tbody.innerHTML = filtered.map(ex => `
           <tr class="hover:bg-slate-50">
             <td class="px-4 py-3 num text-slate-600">${escapeHtml(ex.date)}</td>
@@ -2668,6 +2667,7 @@
             </td>
           </tr>
         `).join('');
+        }
 
         renderAssetsTable();
       }
