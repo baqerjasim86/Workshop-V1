@@ -1170,9 +1170,9 @@
   </div>
 
   <!-- CONFIRM MODAL -->
-  <div id="confirmModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+  <div id="confirmModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[60] hidden items-center justify-center p-4">
     <div class="bg-white rounded-2xl w-full max-w-sm p-5 shadow-2xl space-y-4">
-      <h3 class="font-extrabold text-slate-900 text-base" data-i18n="confirm_title">تأكيد الحذف</h3>
+      <h3 id="confirmTitle" class="font-extrabold text-slate-900 text-base" data-i18n="confirm_title">تأكيد الحذف</h3>
       <p id="confirmMessage" class="text-sm text-slate-600"></p>
       <div class="flex justify-end gap-2">
         <button id="confirmCancelBtn" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold" data-i18n="btn_cancel">إلغاء</button>
@@ -3546,8 +3546,8 @@
       document.getElementById('viewAllJobsLink').addEventListener('click', () => switchTab('jobs'));
       document.getElementById('quickNewJobBtn').addEventListener('click', () => openJobModal(null));
       document.getElementById('addJobBtn').addEventListener('click', () => openJobModal(null));
-      document.getElementById('closeJobModal').addEventListener('click', () => closeModal('jobModal'));
-      document.getElementById('cancelJobModal').addEventListener('click', () => closeModal('jobModal'));
+      document.getElementById('closeJobModal').addEventListener('click', () => confirmCloseModal('jobModal'));
+      document.getElementById('cancelJobModal').addEventListener('click', () => confirmCloseModal('jobModal'));
       document.getElementById('addItemRowBtn').addEventListener('click', () => addJobItemRow(null));
       document.getElementById('btnPayFull').addEventListener('click', () => {
         const m = recalcJobTotals();
@@ -3569,8 +3569,20 @@
       document.getElementById('jobItemsContainer').addEventListener('click', e => {
         const btn = e.target.closest('.remove-item-btn');
         if (btn) {
-          btn.closest('.job-item-row').remove();
-          recalcJobTotals();
+          const row = btn.closest('.job-item-row');
+          const desc = row?.querySelector('.item-desc')?.value?.trim();
+          const isEn = state.settings.lang === 'en';
+          openConfirmAction({
+            title: isEn ? 'Confirm Delete' : 'تأكيد الحذف',
+            message: desc
+              ? (isEn ? `Remove "${desc}" from this job card?` : `هل تريد حذف البند «${desc}» من البطاقة؟`)
+              : (isEn ? 'Remove this item row from the job card?' : 'هل تريد حذف هذا السطر من البطاقة؟'),
+            okLabel: isEn ? 'Yes, Delete' : 'نعم، احذف',
+            onConfirm: () => {
+              if (row) row.remove();
+              recalcJobTotals();
+            }
+          });
         }
       });
       document.getElementById('jobDiscount').addEventListener('input', recalcJobTotals);
@@ -3652,8 +3664,8 @@
       });
 
       document.getElementById('addExpenseBtn').addEventListener('click', () => openExpenseModal(null));
-      document.getElementById('closeExpenseModal').addEventListener('click', () => closeModal('expenseModal'));
-      document.getElementById('cancelExpenseModal').addEventListener('click', () => closeModal('expenseModal'));
+      document.getElementById('closeExpenseModal').addEventListener('click', () => confirmCloseModal('expenseModal'));
+      document.getElementById('cancelExpenseModal').addEventListener('click', () => confirmCloseModal('expenseModal'));
 
       document.getElementById('expenseCategory').addEventListener('change', updateAssetUsefulLifeUI);
       document.getElementById('expenseAmount').addEventListener('input', updateAssetUsefulLifeUI);
@@ -3710,8 +3722,8 @@
         }
       });
 
-      document.getElementById('closePaymentModal').addEventListener('click', () => closeModal('paymentModal'));
-      document.getElementById('cancelPaymentModal').addEventListener('click', () => closeModal('paymentModal'));
+      document.getElementById('closePaymentModal').addEventListener('click', () => confirmCloseModal('paymentModal'));
+      document.getElementById('cancelPaymentModal').addEventListener('click', () => confirmCloseModal('paymentModal'));
       document.getElementById('paymentForm').addEventListener('submit', async e => {
         e.preventDefault();
         const id = document.getElementById('payJobId').value;
@@ -3808,7 +3820,7 @@
             openModal('paymentModal');
           }
         } else if (action === 'delete-job') {
-          document.getElementById('confirmMessage').textContent = state.settings.lang === 'en' ? 'Delete this work order permanently?' : 'هل تريد حذف بطاقة العمل هذه نهائياً؟';
+          document.getElementById('confirmTitle').textContent = state.settings.lang === 'en' ? 'Confirm Delete' : 'تأكيد الحذف'; document.getElementById('confirmOkBtn').textContent = state.settings.lang === 'en' ? 'Yes, Delete' : 'نعم، احذف'; document.getElementById('confirmMessage').textContent = state.settings.lang === 'en' ? 'Delete this work order permanently?' : 'هل تريد حذف بطاقة العمل هذه نهائياً؟';
           pendingDeleteAction = async () => {
             state.jobs = state.jobs.filter(j => String(j.id) !== String(id));
             saveState();
@@ -3823,7 +3835,7 @@
           const ex = state.expenses.find(x => String(x.id) === String(id));
           if (ex) openExpenseModal(ex);
         } else if (action === 'delete-expense') {
-          document.getElementById('confirmMessage').textContent = state.settings.lang === 'en' ? 'Delete this expense?' : 'هل تريد حذف هذا المصروف؟';
+          document.getElementById('confirmTitle').textContent = state.settings.lang === 'en' ? 'Confirm Delete' : 'تأكيد الحذف'; document.getElementById('confirmOkBtn').textContent = state.settings.lang === 'en' ? 'Yes, Delete' : 'نعم، احذف'; document.getElementById('confirmMessage').textContent = state.settings.lang === 'en' ? 'Delete this expense?' : 'هل تريد حذف هذا المصروف؟';
           pendingDeleteAction = async () => {
             state.expenses = state.expenses.filter(x => String(x.id) !== String(id));
             saveState();
@@ -3861,12 +3873,20 @@
           if (!c) return;
           const jobs = getJobsForCustomer(c);
           if (jobs.length === 0) {
-            state.customers = state.customers.filter(x => x.id !== id);
-            saveState(); renderAll();
-            showToast(state.settings.lang === 'en' ? 'Customer deleted' : 'تم حذف العميل');
-            if (state.settings.autoSync && state.settings.isConnected && state.settings.scriptUrl) {
-              try { await callCloudApi('deleteCustomer', { id }); } catch (err) { showToast(err.message, 'error'); }
-            }
+            const isEn = state.settings.lang === 'en';
+            openConfirmAction({
+              title: isEn ? 'Confirm Delete' : 'تأكيد الحذف',
+              message: isEn ? `Delete customer "${c.name}" permanently?` : `هل تريد حذف العميل «${c.name}» نهائياً؟`,
+              okLabel: isEn ? 'Yes, Delete' : 'نعم، احذف',
+              onConfirm: async () => {
+                state.customers = state.customers.filter(x => x.id !== id);
+                saveState(); renderAll();
+                showToast(isEn ? 'Customer deleted' : 'تم حذف العميل');
+                if (state.settings.autoSync && state.settings.isConnected && state.settings.scriptUrl) {
+                  try { await callCloudApi('deleteCustomer', { id }); } catch (err) { showToast(err.message, 'error'); }
+                }
+              }
+            });
           } else {
             pendingDeleteCustomerId = id;
             document.getElementById('deleteCustMessage').textContent =
@@ -3879,7 +3899,7 @@
           const a = (state.assets || []).find(x => x.id === id);
           if (a) openExpenseModal(a, true);
         } else if (action === 'delete-asset') {
-          document.getElementById('confirmMessage').textContent = state.settings.lang === 'en' ? 'Delete this equipment record?' : 'هل تريد حذف هذه المعدة المقسّطة؟';
+          document.getElementById('confirmTitle').textContent = state.settings.lang === 'en' ? 'Confirm Delete' : 'تأكيد الحذف'; document.getElementById('confirmOkBtn').textContent = state.settings.lang === 'en' ? 'Yes, Delete' : 'نعم، احذف'; document.getElementById('confirmMessage').textContent = state.settings.lang === 'en' ? 'Delete this equipment record?' : 'هل تريد حذف هذه المعدة المقسّطة؟';
           pendingDeleteAction = async () => {
             state.assets = state.assets.filter(x => String(x.id) !== String(id));
             saveState(); renderAll();
@@ -3897,6 +3917,28 @@
       document.getElementById('triggerPrintBtn').addEventListener('click', () => window.print());
       document.getElementById('downloadPdfBtn').addEventListener('click', downloadCurrentPdf);
       document.getElementById('sharePdfBtn').addEventListener('click', shareCurrentPdf);
+      function openConfirmAction({ title, message, okLabel, onConfirm }) {
+        const isEn = state.settings.lang === 'en';
+        const titleEl = document.getElementById('confirmTitle');
+        const msgEl = document.getElementById('confirmMessage');
+        const okEl = document.getElementById('confirmOkBtn');
+        if (titleEl) titleEl.textContent = title || (isEn ? 'Confirm Delete' : 'تأكيد الحذف');
+        if (msgEl) msgEl.textContent = message || '';
+        if (okEl) okEl.textContent = okLabel || (isEn ? 'Yes, Delete' : 'نعم، احذف');
+        pendingDeleteAction = onConfirm || null;
+        openModal('confirmModal');
+      }
+
+      function confirmCloseModal(modalId) {
+        const isEn = state.settings.lang === 'en';
+        openConfirmAction({
+          title: isEn ? 'Confirm Cancel' : 'تأكيد الإلغاء',
+          message: isEn ? 'Discard any unsaved changes and close this window?' : 'هل تريد إلغاء التعديلات وإغلاق النافذة؟',
+          okLabel: isEn ? 'Yes, Cancel' : 'نعم، إلغاء',
+          onConfirm: () => closeModal(modalId)
+        });
+      }
+
       document.getElementById('confirmCancelBtn').addEventListener('click', () => { pendingDeleteAction = null; closeModal('confirmModal'); });
       document.getElementById('confirmOkBtn').addEventListener('click', () => {
         const fn = pendingDeleteAction;
@@ -4091,10 +4133,18 @@
       });
 
       document.getElementById('btnDisconnectCloud').addEventListener('click', () => {
-        state.settings.isConnected = false;
-        saveState();
-        updateCloudVisibility();
-        showToast(state.settings.lang === 'en' ? 'Disconnected' : 'تم فصل الربط السحابي', 'info');
+        const isEn = state.settings.lang === 'en';
+        openConfirmAction({
+          title: isEn ? 'Confirm Disconnect' : 'تأكيد فصل الربط',
+          message: isEn ? 'Disconnect cloud sync from Google Sheets? Local data will remain safe.' : 'هل تريد فصل الربط السحابي مع Google Sheets؟ (بياناتك المحلية ستبقى محفوظة).',
+          okLabel: isEn ? 'Yes, Disconnect' : 'نعم، افصل',
+          onConfirm: () => {
+            state.settings.isConnected = false;
+            saveState();
+            updateCloudVisibility();
+            showToast(isEn ? 'Disconnected' : 'تم فصل الربط السحابي', 'info');
+          }
+        });
       });
 
       document.getElementById('btnExportJson').addEventListener('click', () => {
@@ -4237,12 +4287,26 @@
 
       // ===== CUSTOMER ADD / EDIT / SAFE DELETE EVENTS =====
       document.getElementById('addCustomerBtn').addEventListener('click', () => openCustomerFormModal(null));
-      document.getElementById('closeCustomerFormModal').addEventListener('click', () => closeModal('customerFormModal'));
-      document.getElementById('cancelCustomerFormModal').addEventListener('click', () => closeModal('customerFormModal'));
+      document.getElementById('closeCustomerFormModal').addEventListener('click', () => confirmCloseModal('customerFormModal'));
+      document.getElementById('cancelCustomerFormModal').addEventListener('click', () => confirmCloseModal('customerFormModal'));
       document.getElementById('addCustVehicleRowBtn').addEventListener('click', () => addCustVehicleRow(null));
       document.getElementById('custVehiclesContainer').addEventListener('click', e => {
         const rm = e.target.closest('.remove-veh-btn');
-        if (rm) rm.closest('.cust-veh-row').remove();
+        if (rm) {
+          const row = rm.closest('.cust-veh-row');
+          const model = row?.querySelector('.veh-model')?.value?.trim();
+          const plate = row?.querySelector('.veh-plate')?.value?.trim();
+          const label = [model, plate].filter(Boolean).join(' - ');
+          const isEn = state.settings.lang === 'en';
+          openConfirmAction({
+            title: isEn ? 'Confirm Delete' : 'تأكيد الحذف',
+            message: label
+              ? (isEn ? `Remove vehicle "${label}" from this customer?` : `هل تريد حذف السيارة «${label}» من سجل العميل؟`)
+              : (isEn ? 'Remove this vehicle row?' : 'هل تريد حذف سطر السيارة هذا؟'),
+            okLabel: isEn ? 'Yes, Delete' : 'نعم، احذف',
+            onConfirm: () => { if (row) row.remove(); }
+          });
+        }
       });
 
       document.getElementById('custHistoryEditBtn').addEventListener('click', () => {
@@ -4390,6 +4454,7 @@
         const lockEl = document.getElementById('lockScreen');
         if (lockEl && !lockEl.classList.contains('hidden')) return;
         const modalClosePairs = [
+          ['confirmModal', 'confirmCancelBtn'],
           ['waModal', 'closeWaModal'],
           ['printModal', 'closePrintModal'],
           ['paymentModal', 'closePaymentModal'],
