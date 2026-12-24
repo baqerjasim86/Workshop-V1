@@ -220,6 +220,10 @@
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <select id="yearSelect" aria-label="اختيار السنة المالية" title="اختيار السنة" class="px-1.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 text-[11px] sm:text-xs font-extrabold num cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-500 max-w-[74px]">
         </select>
+        <button id="pendingSyncBadge" aria-label="تعديلات بانتظار الرفع" title="تعديلات بانتظار الرفع — اضغط لإعادة المحاولة" class="hidden px-2 py-1.5 rounded-lg bg-amber-500/20 border border-amber-400/50 text-amber-300 text-[11px] font-extrabold flex items-center gap-1 transition">
+          <span id="pendingSyncCount" class="num">0</span>
+          <span>⬆</span>
+        </button>
         <button id="quickSyncBtn" class="hidden px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-400 text-xs font-bold flex items-center gap-1.5 transition" title="مزامنة">
           <i data-lucide="refresh-cw" class="w-4 h-4"></i>
           <span class="hidden sm:inline" data-i18n="btn_sync">مزامنة</span>
@@ -1040,9 +1044,19 @@
           <label class="block text-xs font-bold text-slate-600 mb-1" data-i18n="lbl_pay_amount">المبلغ المستلم الآن</label>
           <input id="payAmountInput" type="text" inputmode="decimal" dir="ltr" required class="arabic-decimal-input w-full px-3 py-2 rounded-xl border border-slate-200 text-sm num">
         </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1" data-i18n="lbl_pay_method">طريقة الاستلام</label>
-          <select id="payMethodInput" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white"></select>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1" data-i18n="lbl_pay_method">طريقة الاستلام</label>
+            <select id="payMethodInput" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">تاريخ الدفعة</label>
+            <input id="payDateInput" type="date" dir="ltr" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-sm bg-white num">
+          </div>
+        </div>
+        <div id="payHistoryWrap" class="hidden bg-slate-50 rounded-xl p-2.5 border border-slate-100 space-y-1.5">
+          <div class="text-[11px] font-extrabold text-slate-500">سجل الدفعات السابقة</div>
+          <div id="payHistoryList" class="space-y-1 max-h-28 overflow-y-auto text-xs"></div>
         </div>
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" id="cancelPaymentModal" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold" data-i18n="btn_cancel">إلغاء</button>
@@ -1413,7 +1427,7 @@
             'قيد الإصلاح': 'قيد الإصلاح',
             'جاهز للتسليم': 'جاهز للتسليم',
             'تم التسليم': 'تم التسليم',
-            'ملغي': 'ملغي'
+            'ملغي': 'ملغاة'
           },
           payMethods: {
             'نقدي': 'نقدي',
@@ -2298,17 +2312,114 @@
         }
       }
 
-      async function callCloudApi(action, dataPayload) {
+      const OFFLINE_QUEUE_KEY = 'workshop_offline_queue_v1';
+      const QUEUEABLE_ACTIONS = new Set(['saveJob', 'deleteJob', 'saveExpense', 'deleteExpense', 'saveCustomer', 'deleteCustomer', 'saveAsset', 'deleteAsset', 'saveSettings']);
+
+      function getOfflineQueue() {
+        try {
+          const q = JSON.parse(localStorage.getItem(OFFLINE_QUEUE_KEY) || '[]');
+          return Array.isArray(q) ? q : [];
+        } catch (_) { return []; }
+      }
+
+      function saveOfflineQueue(q) {
+        try { localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(q || [])); } catch (_) {}
+        updatePendingSyncBadge();
+      }
+
+      function enqueueOfflineAction(action, year, dataPayload) {
+        if (!QUEUEABLE_ACTIONS.has(action)) return;
+        const q = getOfflineQueue();
+        const itemId = (dataPayload && (dataPayload.id || (dataPayload.job && dataPayload.job.id) || (dataPayload.expense && dataPayload.expense.id) || (dataPayload.customer && dataPayload.customer.id) || (dataPayload.asset && dataPayload.asset.id))) || '';
+        const dedupKey = `${action}|${year}|${itemId}`;
+        const filtered = q.filter(x => x.dedupKey !== dedupKey);
+        filtered.push({ dedupKey, action, year: String(year), data: dataPayload || {}, ts: Date.now() });
+        saveOfflineQueue(filtered);
+      }
+
+      function updatePendingSyncBadge() {
+        const badge = document.getElementById('pendingSyncBadge');
+        const cntEl = document.getElementById('pendingSyncCount');
+        if (!badge || !cntEl) return;
+        const n = getOfflineQueue().length;
+        cntEl.textContent = String(n);
+        badge.classList.toggle('hidden', n === 0);
+      }
+
+      let isFlushingQueue = false;
+      async function flushOfflineQueue(showFeedback) {
+        if (isFlushingQueue) return false;
+        const q = getOfflineQueue();
+        if (q.length === 0) { updatePendingSyncBadge(); return true; }
+        updatePendingSyncBadge();
+        if (!state.settings.scriptUrl || !navigator.onLine) return false;
+        isFlushingQueue = true;
+        let remaining = q.slice();
+        let syncedCount = 0;
+        try {
+          while (remaining.length > 0) {
+            const item = remaining[0];
+            try {
+              await callCloudApi(item.action, item.data, { fromQueue: true, yearOverride: item.year });
+              remaining.shift();
+              syncedCount++;
+              saveOfflineQueue(remaining);
+            } catch (_) {
+              break;
+            }
+          }
+          if (showFeedback && syncedCount > 0 && remaining.length === 0) {
+            showToast(state.settings.lang === 'en' ? `Synced ${syncedCount} pending change(s)` : `تم رفع ${syncedCount} تعديل معلّق بنجاح`);
+          }
+          return remaining.length === 0;
+        } finally {
+          isFlushingQueue = false;
+          updatePendingSyncBadge();
+        }
+      }
+
+      async function silentAutoPullOnStart() {
+        if (!state.settings.autoSync || !state.settings.isConnected || !state.settings.scriptUrl || !navigator.onLine) return;
+        // CRITICAL GUARD: always flush pending offline edits BEFORE any silent pull!
+        const allFlushed = await flushOfflineQueue(false);
+        if (!allFlushed || getOfflineQueue().length > 0) return;
+        try {
+          const res = await callCloudApi('getAll', {}, { fromQueue: true });
+          if (!res || res.skipped) return;
+          const y = String(state.settings.selectedYear || CURRENT_YEAR);
+          const merged = {
+            jobsByYear: Object.assign({}, state.jobsByYear, Array.isArray(res.jobs) ? { [y]: res.jobs } : {}),
+            expensesByYear: Object.assign({}, state.expensesByYear, Array.isArray(res.expenses) ? { [y]: res.expenses } : {}),
+            customers: Array.isArray(res.customers) ? res.customers : state.customers,
+            assets: Array.isArray(res.assets) ? res.assets : state.assets,
+            settings: Object.assign({}, state.settings, (res.settings && typeof res.settings === 'object') ? res.settings : {}, {
+              isConnected: true,
+              availableYears: Array.isArray(res.availableYears) && res.availableYears.length ? res.availableYears : state.settings.availableYears
+            })
+          };
+          state = normalizeState(merged);
+          saveState();
+          renderAll();
+        } catch (_) {
+          // Stay silent on background pull failure
+        }
+      }
+
+      async function callCloudApi(action, dataPayload, opts) {
         const url = (state.settings.scriptUrl || '').trim();
         const token = (state.settings.token || '').trim();
         if (!url) return { skipped: true };
+        const reqYear = (opts && opts.yearOverride) ? String(opts.yearOverride) : String(state.settings.selectedYear || CURRENT_YEAR);
 
         updateCloudVisibility('syncing');
         try {
+          if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+            throw new Error(state.settings.lang === 'en' ? 'Offline — saved locally & queued for sync' : 'لا يوجد إنترنت — تم الحفظ محلياً وجدولة الرفع');
+          }
           const res = await fetch(url, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ action, token, year: String(state.settings.selectedYear || CURRENT_YEAR), data: dataPayload || {} })
+            body: JSON.stringify({ action, token, year: reqYear, data: dataPayload || {} })
           });
           const json = await res.json();
           if (!json.ok && !json.success) throw new Error(json.error || 'Cloud request failed');
@@ -2317,6 +2428,9 @@
           updateCloudVisibility('ok');
           return json;
         } catch (err) {
+          if (!(opts && opts.fromQueue) && QUEUEABLE_ACTIONS.has(action)) {
+            enqueueOfflineAction(action, reqYear, dataPayload);
+          }
           updateCloudVisibility('error');
           throw err;
         }
@@ -2861,8 +2975,29 @@
           </div>
         `;
 
-        const cashIn = jobs.filter(j => j.paymentMethod === 'نقدي').reduce((s, j) => s + computeJobMetrics(j).paid, 0);
-        const bankIn = jobs.filter(j => j.paymentMethod === 'بنفت / تحويل بنكي').reduce((s, j) => s + computeJobMetrics(j).paid, 0);
+        // Accurate Cash & Benefit tally using payment ledger (handles split & cross-month/cross-year payments)
+        let cashIn = 0, bankIn = 0;
+        const allActiveJobsAcrossYears = Object.values(state.jobsByYear || {}).flat().filter(j => j && j.status !== 'ملغي');
+        allActiveJobsAcrossYears.forEach(j => {
+          const pmts = Array.isArray(j.payments) && j.payments.length > 0 ? j.payments : null;
+          if (pmts) {
+            pmts.forEach(p => {
+              const d = String(p.date || j.date || '').slice(0, 10);
+              if (d >= bounds.start && d <= bounds.end) {
+                const a = Number(p.amount) || 0;
+                if (p.method === 'بنفت / تحويل بنكي') bankIn += a;
+                else if (p.method === 'نقدي') cashIn += a;
+              }
+            });
+          } else {
+            const d = String(j.date || '').slice(0, 10);
+            if (d >= bounds.start && d <= bounds.end) {
+              const pAmt = computeJobMetrics(j).paid;
+              if (j.paymentMethod === 'نقدي') cashIn += pAmt;
+              else if (j.paymentMethod === 'بنفت / تحويل بنكي') bankIn += pAmt;
+            }
+          }
+        });
         const cashOut = expenses.filter(e => e.paymentMethod === 'نقدي').reduce((s, e) => s + (Number(e.amount) || 0), 0);
         const bankOut = expenses.filter(e => e.paymentMethod === 'بنفت / تحويل بنكي').reduce((s, e) => s + (Number(e.amount) || 0), 0);
 
@@ -3659,6 +3794,9 @@
           paid: m.paid,
           balance: m.balance,
           paymentMethod: document.getElementById('jobPaymentMethod').value,
+          payments: (existing && Array.isArray(existing.payments) && existing.payments.length > 0)
+            ? existing.payments
+            : (paid > 0 ? [{ id: 'pmt_init_' + Date.now().toString(36), date: document.getElementById('jobDate').value || todayStr, amount: paid, method: document.getElementById('jobPaymentMethod').value === 'بنفت / تحويل بنكي' ? 'بنفت / تحويل بنكي' : 'نقدي' }] : []),
           notes: document.getElementById('jobNotes').value.trim(),
           finalInvoiceIssued: newStatus === 'تم التسليم' ? true : Boolean(existing && existing.finalInvoiceIssued),
           deliveredAt: newStatus === 'تم التسليم' ? (existing && existing.deliveredAt ? existing.deliveredAt : todayStr) : (existing ? existing.deliveredAt : '')
@@ -3774,7 +3912,25 @@
         if (!job || amt <= 0) return;
 
         const m = computeJobMetrics(job);
-        job.paid = m.paid + amt;
+        const payDate = (document.getElementById('payDateInput') && document.getElementById('payDateInput').value) || todayStr;
+        if (!Array.isArray(job.payments)) {
+          job.payments = [];
+          if (m.paid > 0) {
+            job.payments.push({
+              id: 'pmt_init_' + Date.now().toString(36),
+              date: job.date || todayStr,
+              amount: m.paid,
+              method: job.paymentMethod === 'بنفت / تحويل بنكي' ? 'بنفت / تحويل بنكي' : 'نقدي'
+            });
+          }
+        }
+        job.payments.push({
+          id: 'pmt_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5),
+          date: payDate,
+          amount: amt,
+          method: method
+        });
+        job.paid = job.payments.reduce((s, p) => s + (Number(p.amount) || 0), 0);
         job.balance = Math.max(0, m.total - job.paid);
         job.paymentMethod = method;
         saveState();
@@ -3857,7 +4013,26 @@
               <div class="font-extrabold text-slate-900">${escapeHtml(job.customerName)} — #${escapeHtml(job.jobNo)}</div>
               <div class="text-amber-700 font-bold">${t('remaining')}: <span class="num">${fmtMoney(m.balance)}</span></div>
             `;
-            document.getElementById('payAmountInput').value = m.balance;
+            document.getElementById('payAmountInput').value = m.balance > 0 ? m.balance : '';
+            const pdEl = document.getElementById('payDateInput');
+            if (pdEl) pdEl.value = todayStr;
+            const histWrap = document.getElementById('payHistoryWrap');
+            const histList = document.getElementById('payHistoryList');
+            const pmts = Array.isArray(job.payments) ? job.payments : [];
+            if (histWrap && histList) {
+              if (pmts.length > 0) {
+                histWrap.classList.remove('hidden');
+                histList.innerHTML = pmts.map(p => `
+                  <div class="flex items-center justify-between bg-white px-2.5 py-1.5 rounded-lg border border-slate-100">
+                    <span class="text-slate-500 num">${escapeHtml(p.date || '')} • ${escapeHtml(tPay(p.method || 'نقدي'))}</span>
+                    <span class="font-extrabold text-emerald-600 num">${fmtMoney(p.amount)}</span>
+                  </div>
+                `).join('');
+              } else {
+                histWrap.classList.add('hidden');
+                histList.innerHTML = '';
+              }
+            }
             openModal('paymentModal');
           }
         } else if (action === 'delete-job') {
@@ -4144,7 +4319,12 @@
       }
 
       document.getElementById('btnPullCloud').addEventListener('click', pullFromCloud);
-      document.getElementById('quickSyncBtn').addEventListener('click', pullFromCloud);
+      document.getElementById('pendingSyncBadge').addEventListener('click', () => flushOfflineQueue(true));
+      document.getElementById('quickSyncBtn').addEventListener('click', async () => {
+        const ok = await flushOfflineQueue(true);
+        if (ok && getOfflineQueue().length === 0) await pullFromCloud();
+      });
+      window.addEventListener('online', () => { flushOfflineQueue(true); });
 
       document.getElementById('btnPushCloud').addEventListener('click', async () => {
         readSettingsInputs();
@@ -4517,9 +4697,11 @@
       // Init
       switchTab('dashboard');
       renderAll();
+      updatePendingSyncBadge();
       if (state.settings.lockEnabled && state.settings.lockPin) {
         showLockScreen();
       }
+      silentAutoPullOnStart();
     })();
   </script>
 </body>
