@@ -1914,10 +1914,51 @@
         }
 
         const assets = Array.isArray(parsed && parsed.assets) ? parsed.assets : [];
-        let customers = Array.isArray(parsed && parsed.customers) ? parsed.customers : [];
+        let customers = Array.isArray(parsed && parsed.customers) ? parsed.customers.map(c => Object.assign({}, c, { vehicles: Array.isArray(c.vehicles) ? c.vehicles.slice() : [] })) : [];
+        const allJobsFlat = Object.values(jobsByYear).flat();
         if (customers.length === 0) {
-          const allJobs = Object.values(jobsByYear).flat();
-          customers = deriveCustomersFromJobs(allJobs);
+          customers = deriveCustomersFromJobs(allJobsFlat);
+        } else {
+          // Auto-reconcile any customers/vehicles referenced in jobsByYear that are missing from customers list
+          allJobsFlat.forEach(j => {
+            if (!j) return;
+            const cid = String(j.customerId || '').trim();
+            const cname = String(j.customerName || '').trim();
+            const cphone = toEnglishDigits(j.phone || '').trim();
+            if (!cname && !cphone) return;
+            let match = customers.find(c =>
+              (cid && c.id === cid) ||
+              (cphone && toEnglishDigits(c.phone || '').trim() === cphone) ||
+              (!cphone && cname && String(c.name || '').trim().toLowerCase() === cname.toLowerCase())
+            );
+            const vModel = String(j.vehicle || '').trim();
+            const vPlate = toEnglishDigits(j.plate || '').trim();
+            const vMile = toEnglishDigits(j.mileage || '').trim();
+            if (!match) {
+              match = {
+                id: cid || ('cust_' + Math.random().toString(36).slice(2, 9)),
+                name: cname || cphone,
+                phone: cphone,
+                notes: '',
+                vehicles: []
+              };
+              customers.push(match);
+            }
+            if (vModel || vPlate) {
+              const hasVeh = match.vehicles.some(v =>
+                (vPlate && toEnglishDigits(v.plate || '').trim() === vPlate) ||
+                (!vPlate && vModel && String(v.model || '').trim().toLowerCase() === vModel.toLowerCase())
+              );
+              if (!hasVeh) {
+                match.vehicles.push({
+                  id: 'veh_' + Math.random().toString(36).slice(2, 9),
+                  model: vModel || vPlate,
+                  plate: vPlate,
+                  mileage: vMile
+                });
+              }
+            }
+          });
         }
 
         return {
